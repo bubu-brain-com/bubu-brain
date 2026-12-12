@@ -1,20 +1,28 @@
 # BUBU Brain Microstack
 
-Run a local AI memory server from your terminal. Keep an append-only record of messages your integration saves and retrieve them by keyword without an LLM or embeddings.
+**Self-hosted memory for AI agents, managed from the command line.**
 
-**Rust kernel 2.5.49** (`umem-core`) stores the data. **CTL 0.3.0** (`bubu-ctl`) configures access and reports health and licensing. This CLI has no `save` or `recall` subcommands. The separate [full app](https://bubu-brain.com/#downloads) includes the GUI, gateway and HTTPS proxy.
+[Quick start](#short-commands) · [Download for your platform](#native-downloads) · [Latest release](https://github.com/bubu-brain-com/bubu-brain/releases/latest) · [Verify a package](VERIFICATION.md) · [Troubleshooting](QUICKSTART.md)
 
-[Windows](#windows-powershell) / [Linux, macOS and Android](#linux-macos-and-android) / [ZIP downloads](#native-downloads) / [Troubleshooting](QUICKSTART.md) / [Verification](VERIFICATION.md)
+Keep a searchable record of the messages your application chooses to save. A support agent, for example, can retrieve an earlier decision by keyword after a session ends. Native storage and keyword search require no LLM or embeddings.
+
+| Component | Purpose |
+| --- | --- |
+| `umem-core` · Rust kernel 2.5.49 | Runs the local server and stores an append-only message history. |
+| `bubu-ctl` · CLI 0.3.0 | Initializes access, checks server health and reports license usage. |
+| Your integration | Sends messages and queries to the server. CTL has no `save` or `recall` commands. |
+
+This repository distributes **prebuilt binaries** with setup scripts and verification tools. The kernel and CLI are proprietary. Each platform ZIP includes both programs, the software terms and third-party notices. For graphical administration, a gateway and HTTPS proxy, see the [full application](https://bubu-brain.com/#downloads).
 
 ## Quick start
 
-Use two terminals in the same user account. Start in a private, non-synced home directory with port **18920** free. These commands use [GitHub CLI](https://cli.github.com/) to download a pinned release. For private access sign in with `gh auth login` first. No compiler is required.
+Use two terminals in the same user account. Start in a private, non-synced home directory with port **18920** free. These commands use [GitHub CLI](https://cli.github.com/) to download a pinned release. Sign in with `gh auth login` if needed. Prefer a manual install? [Download a ZIP](#native-downloads) and follow the [manual setup](QUICKSTART.md). No compiler is required.
 
 ### Short commands
 
-With Git and GitHub CLI installed, clone once and run the helper for your shell. Installation verifies the ZIP before extraction. Review the [license](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt) and the bundled notices before starting. The helper uses the same steps as the expanded commands below.
+With Git and GitHub CLI installed, clone once and run the helper for your shell. Installation verifies the ZIP before extraction. To review the bundled license and notices before launch, run the install and start commands separately. The helper uses the same steps as the expanded commands below.
 
-The PowerShell helper was tested with a local release ZIP. Native Bash testing is pending. See [test coverage](VERIFICATION.md).
+See [verification by platform](VERIFICATION.md) for the scope of the package and runtime checks.
 
 **PowerShell 7** / terminal 1
 
@@ -178,15 +186,20 @@ Choose one ZIP. GitHub's automatic source archives contain documentation and too
 
 | Platform | Package | Size | SHA-256 prefix |
 | --- | --- | ---: | --- |
-| Windows x64 | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip) | 4.54 MiB | `24e3c84644bc` |
+| Windows x64 | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip) | 4.52 MiB | `24e3c84644bc` |
 | macOS / Apple Silicon | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip) | 3.44 MiB | `a7294240bb66` |
 | macOS / Intel | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip) | 4.23 MiB | `569aa0a2f26f` |
-| Linux x64 / GNU | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-docs-r1.zip) | 4.01 MiB | `1fb01beb2885` |
-| Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static-docs-r1.zip) | 4.01 MiB | `595be1385515` |
-| Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64-docs-r1.zip) | 3.65 MiB | `61ba1c2dc0f7` |
+| Linux x64 / GNU | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-docs-r1.zip) | 3.99 MiB | `1fb01beb2885` |
+| Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static-docs-r1.zip) | 3.99 MiB | `595be1385515` |
+| Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64-docs-r1.zip) | 3.64 MiB | `61ba1c2dc0f7` |
+
+## Integrations
+
+- [BUBU Brain REST API skill](https://github.com/bubu-brain-com/skills/blob/main/skills/umem-rust-core-rest-api/SKILL.md) documents how agents can work with the memory kernel. Check the API requirements before connecting a client.
+- [BUBU DATA adapter](https://github.com/bubu-brain-com/bubu-data/tree/main/adapter) shows how to associate a file version with an existing memory entry. BUBU DATA is optional.
 
 ## License and support
 
-The binaries are proprietary. Read [the software terms](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt), `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Revision 1 corrects the release identifiers in the Windows, Linux and Android legal documents. See [verification notes](VERIFICATION.md).
+The binaries are proprietary. Read `legal/SOFTWARE-LICENSE.txt`, `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Revision 1 corrects the release identifiers in the Windows, Linux and Android legal documents. See [verification notes](VERIFICATION.md).
 
-[Report a problem](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)
+[Report a problem](https://github.com/bubu-brain-com/bubu-brain/issues/new) · [Contributing](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)
