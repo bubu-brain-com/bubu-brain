@@ -10,6 +10,37 @@ Run a local AI memory server from your terminal. Keep an append-only record of m
 
 Use two terminals in the same user account. Start in a private, non-synced home directory with port **18920** free. These commands use [GitHub CLI](https://cli.github.com/) to download a pinned release. For private access sign in with `gh auth login` first. No compiler is required.
 
+### Short commands
+
+With Git and GitHub CLI installed, clone once and run the helper for your shell. Installation verifies the ZIP before extraction. Review the [license](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt) and the bundled notices before starting. The helper uses the same steps as the expanded commands below.
+
+The PowerShell helper was tested with a local release ZIP. Native Bash testing is pending. See [test coverage](VERIFICATION.md).
+
+**PowerShell 7** / terminal 1
+
+```powershell
+gh repo clone bubu-brain-com/bubu-brain && cd bubu-brain &&
+    pwsh -File ./microstack.ps1 install && pwsh -File ./microstack.ps1 start
+```
+
+**Bash** / terminal 1 on Linux, macOS or Android with unzip and sha256sum or shasum
+
+```bash
+gh repo clone bubu-brain-com/bubu-brain &&
+  cd bubu-brain &&
+  bash microstack.sh install &&
+  bash microstack.sh start
+```
+
+**Terminal 2** / from inside the cloned repository
+
+| Shell | Check status | Restart after Ctrl+C |
+| --- | --- | --- |
+| PowerShell 7 | `pwsh -File ./microstack.ps1 status` | `pwsh -File ./microstack.ps1 start` |
+| Bash | `bash microstack.sh status` | `bash microstack.sh start` |
+
+If you used the helper, skip the expanded setup below. Both paths use the same installation folder.
+
 ### Windows PowerShell
 
 **1. Download once.** The hash check runs before extraction. An existing installation stops the command.

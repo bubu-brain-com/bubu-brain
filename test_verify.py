@@ -45,3 +45,12 @@ class ReleaseTests(unittest.TestCase):
         arm = bytes.fromhex("cffaedfe0c000001")
         self.assertTrue(verify.matches_cpu(arm, "darwin-arm64"))
         self.assertFalse(verify.matches_cpu(arm, "darwin-x64"))
+
+    def test_helpers_match_release(self):
+        for name, value in self.pins.items():
+            script = 'microstack.ps1' if 'windows' in name else 'microstack.sh'
+            body = (verify.ROOT / script).read_text(encoding='utf-8')
+            self.assertIn(value, body)
+            self.assertIn('v2.5.49-ctl.0.3.0', body)
+            self.assertIn('doctor --json', body)
+            self.assertIn('info --json', body)

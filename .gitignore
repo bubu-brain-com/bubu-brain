@@ -1,0 +1,11 @@
+*.env
+.env*
+data/
+packages/
+*.zip
+*.log
+__pycache__/
+*.pyc
+*.exe
+/umem-core
+/bubu-ctl
