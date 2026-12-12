@@ -1,3 +1,11 @@
+---
+name: Package or installation problem
+about: Report a reproducible download, setup or CLI issue on a supported platform.
+title: ''
+labels: ''
+assignees: ''
+---
+
 <!-- For suspected vulnerabilities or unexpected package hashes, contact support@swarmworx.com privately. Never post credentials, ctl.env, license keys, memory contents or raw logs. -->
 
 ## What happened?
