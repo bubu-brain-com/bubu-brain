@@ -1,40 +1,160 @@
 # BUBU Brain Microstack
 
-**Run a local memory server from your terminal.** Keep an append-only record of the messages your application chooses to save. Search it by keyword across sessions, even when you change models. Native storage and lexical recall require no LLM or embeddings.
+Run a local AI memory server from your terminal. Keep an append-only record of messages your integration saves and retrieve them by keyword without an LLM or embeddings.
 
-Each ZIP pairs the Rust server (`umem-core` **2.5.49**) with its command-line client (`bubu-ctl` **0.3.0**). Unpack both together. No compiler or desktop app is required.
+**Rust kernel 2.5.49** (`umem-core`) stores the data. **CTL 0.3.0** (`bubu-ctl`) configures access and reports health and licensing. This CLI has no `save` or `recall` subcommands. The separate [full app](https://bubu-brain.com/#downloads) includes the GUI, gateway and HTTPS proxy.
 
-[Quickstart](QUICKSTART.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Releases](https://github.com/bubu-brain-com/bubu-brain/releases) · [Full app and vendor downloads](https://bubu-brain.com/#downloads)
+[Windows](#windows-powershell) / [Linux, macOS and Android](#linux-macos-and-android) / [ZIP downloads](#native-downloads) / [Troubleshooting](QUICKSTART.md) / [Verification](VERIFICATION.md)
 
-## Choose your build
+## Quick start
 
-| Platform | Native package | Size |
-| --- | --- | ---: |
-| Android ARM64 · Termux | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64.zip) | 3.83 MB |
-| Linux x64 · GNU | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64.zip) | 4.21 MB |
-| Linux x64 · static musl | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static.zip) | 4.21 MB |
-| Windows x64 | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip) | 4.76 MB |
-| macOS · Apple Silicon | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip) | 3.61 MB |
-| macOS · Intel | [Download ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip) | 4.43 MB |
+Use two terminals in the same user account. Start in a private, non-synced home directory with port **18920** free. These commands use [GitHub CLI](https://cli.github.com/) to download a pinned release. For private access sign in with `gh auth login` first. No compiler is required.
 
-On Linux, choose GNU for glibc distributions or static musl for Alpine. On a Mac, check **About This Mac** for the chip. Android requires a terminal environment. The ZIP contains command-line executables, not an APK.
+### Windows PowerShell
 
-GitHub's automatic source archives contain the repository files only. For a graphical admin interface, app gateway or HTTPS proxy, use the separate full application.
+**1. Download once.** The hash check runs before extraction. An existing installation stops the command.
 
-## Try the CLI
-
-After [checking the ZIP](QUICKSTART.md) and extracting it, run this from the package directory on Linux, macOS or Android.
-
-```sh
-chmod +x bubu-ctl umem-core
-./bubu-ctl --version
-./bubu-ctl --help
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $root = Join-Path $HOME 'bubu-microstack'
+    $zip = 'BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip'
+    $expected = '539d1bccba2474a32f2ee660f7c2466b68b167f4dc183edde4446b1c892b5720'
+    if (Test-Path $root) { throw 'Directory exists. Use step 2 to restart.' }
+    New-Item -ItemType Directory -Path $root | Out-Null
+    gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p $zip -D $root
+    if ($LASTEXITCODE) { throw 'Download failed' }
+    $file = Join-Path $root $zip
+    if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }
+    Expand-Archive -LiteralPath $file -DestinationPath $root
+}
 ```
 
-On Windows use ` .\bubu-ctl.exe --help ` in PowerShell. Continue with [a fresh local instance](QUICKSTART.md) to connect the client and check server status.
+**2. Start or restart in terminal 1.** Review the extracted README and legal notices before first use. Leave this terminal open.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    Set-Location (Join-Path $HOME 'bubu-microstack')
+    $env:BUBU_CTL_CONFIG = Join-Path $PWD 'ctl.env'
+    $env:UMEM_BASE_DIR = Join-Path $PWD 'data'
+    $env:UMEM_HOST = '127.0.0.1'
+    $env:UMEM_PORT = '18920'
+    if (!(Test-Path $env:BUBU_CTL_CONFIG)) {
+        if (Test-Path $env:UMEM_BASE_DIR) { throw 'Restore the original ctl.env first' }
+        .\bubu-ctl.exe init --port 18920 --json | Out-Null
+        if ($LASTEXITCODE) { throw 'Initialization failed' }
+    }
+    $line = @(Get-Content $env:BUBU_CTL_CONFIG | Where-Object { $_ -match '^BUBU_CTL_TOKEN=.+' })
+    if ($line.Count -ne 1) { throw 'Invalid ctl.env' }
+    try {
+        $env:UMEM_INTERNAL_TOKEN = $line[0].Split('=', 2)[1]
+        .\umem-core.exe
+    } finally {
+        Remove-Item Env:UMEM_INTERNAL_TOKEN -ErrorAction SilentlyContinue
+    }
+}
+```
+
+**3. Check in terminal 2.**
+
+```powershell
+Set-Location (Join-Path $HOME 'bubu-microstack') -ErrorAction Stop
+$env:BUBU_CTL_CONFIG = Join-Path $PWD 'ctl.env'
+.\bubu-ctl.exe doctor --json
+.\bubu-ctl.exe info --json
+```
+
+### Linux, macOS and Android
+
+Use Bash with `gh`, `unzip` and either `sha256sum` or `shasum`. In Termux, install prerequisites with `pkg install gh unzip coreutils` and work inside Termux home. On Apple Silicon use a native terminal. On Linux the script chooses GNU for glibc and static musl otherwise.
+
+**1. Download once.** The script checks the OS, CPU and full SHA-256 before extraction.
+
+```bash
+(
+  set -eu
+  umask 077
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) target=macos-arm64; hash=a7294240bb664238254b2699ca25284841c55cc4845e73d22d6b0f6a2eb55735 ;;
+    Darwin-x86_64) target=macos-x86_64; hash=569aa0a2f26fe404757611ed87070698aa3068936b0e4b15f8a7801c6109604b ;;
+    Linux-x86_64)
+      if getconf GNU_LIBC_VERSION 2>/dev/null | grep -q glibc; then
+        target=linux-x86_64; hash=548dd0824bfc40846c8a1e40b14c03f13dc5a666a488f17a31488b11ee6e8c7b
+      else
+        target=linux-x86_64-musl-static; hash=04fcecdf98976e189439edde673a54c38adfc008ea987c0dc21d89689164a94d
+      fi ;;
+    Linux-aarch64|Android-aarch64)
+      [ -n "${ANDROID_ROOT:-}" ] || { echo 'Requires Android ARM64'; exit 1; }
+      target=android-aarch64; hash=3e8118523b0eebbd4602cfcdd6f166056c2b723897089e340caf111243c0f476 ;;
+    *) echo 'Unsupported platform'; exit 1 ;;
+  esac
+  mkdir "$HOME/bubu-microstack"
+  cd "$HOME/bubu-microstack"
+  zip="BUBU-CTL-0.3.0-kernel-2.5.49-$target.zip"
+  gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p "$zip"
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum "$zip")
+  else
+    actual=$(shasum -a 256 "$zip")
+  fi
+  [ "${actual%% *}" = "$hash" ] || { echo 'SHA-256 mismatch'; exit 1; }
+  unzip -q "$zip"
+  chmod 700 bubu-ctl umem-core
+)
+```
+
+**2. Start or restart in terminal 1.** Read README.txt and the legal notices first.
+
+```bash
+(
+  set -eu
+  umask 077
+  cd "$HOME/bubu-microstack"
+  export BUBU_CTL_CONFIG="$PWD/ctl.env" UMEM_BASE_DIR="$PWD/data"
+  export UMEM_HOST=127.0.0.1 UMEM_PORT=18920
+  if [ ! -f "$BUBU_CTL_CONFIG" ]; then
+    [ ! -e "$UMEM_BASE_DIR" ] || { echo 'Restore the original ctl.env first'; exit 1; }
+    ./bubu-ctl init --port 18920 --json >/dev/null
+  fi
+  token=$(sed -n 's/^BUBU_CTL_TOKEN=//p' "$BUBU_CTL_CONFIG")
+  [ -n "$token" ] || { echo 'Invalid ctl.env'; exit 1; }
+  export UMEM_INTERNAL_TOKEN="$token"
+  exec ./umem-core
+)
+```
+
+**3. Check in terminal 2.**
+
+```bash
+(
+  cd "$HOME/bubu-microstack" || exit 1
+  export BUBU_CTL_CONFIG="$PWD/ctl.env"
+  ./bubu-ctl doctor --json && ./bubu-ctl info --json
+)
+```
+
+### What success looks like
+
+`doctor` returns JSON with `kernel` and `license`. The `info` response includes `tier`, `limits` and `usage`. Check the exit status as well as the response. This confirms management access. It does not exercise a memory write or recall.
+
+Stop with **Ctrl+C** in terminal 1. Repeat steps 2 and 3 to restart. Keep `ctl.env` and `data/` private and together. See [operations and recovery](QUICKSTART.md) before upgrading.
+
+## Native downloads
+
+Choose one ZIP. GitHub's automatic source archives contain documentation and tooling only. The short hashes identify files. Always compare the [full SHA-256](SHA256SUMS.txt).
+
+| Platform | Package | Size | SHA-256 prefix |
+| --- | --- | ---: | --- |
+| Windows x64 | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip) | 4.54 MiB | `539d1bccba24` |
+| macOS / Apple Silicon | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip) | 3.44 MiB | `a7294240bb66` |
+| macOS / Intel | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip) | 4.23 MiB | `569aa0a2f26f` |
+| Linux x64 / GNU | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64.zip) | 4.01 MiB | `548dd0824bfc` |
+| Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static.zip) | 4.01 MiB | `04fcecdf9897` |
+| Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64.zip) | 3.65 MiB | `3e8118523b0e` |
 
 ## License and support
 
-This is a binary distribution. The server and CLI are proprietary. Read the [software license](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt), package activation privacy notice and third-party notices before use. License limits apply. No activation key is included.
+The binaries are proprietary. Read [the software terms](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt), `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Windows, Linux and Android legal documents reference an older kernel. See [verification notes](VERIFICATION.md).
 
-For reproducible installation problems, open an issue with your platform, package filename, expected result and redacted error. [Report security issues privately](SECURITY.md).
+[Report a problem](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)

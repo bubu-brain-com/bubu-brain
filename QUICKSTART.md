@@ -1,67 +1,34 @@
-# From ZIP to a local status check
+# Operating a local Microstack
 
-## 1. Check the download
+Start with the [copyable commands](README.md#quick-start). If you downloaded a ZIP manually, compare its full SHA-256 with [the pinned list](SHA256SUMS.txt), then extract the entire package directly into a new private `bubu-microstack` directory under your home folder. On Unix run `chmod 700 bubu-ctl umem-core` there. Continue with step 2 for your shell.
 
-Download one [platform ZIP](README.md) and [SHA256SUMS.txt](SHA256SUMS.txt) into an empty folder. Compare the entire hash with the line for that exact filename. Stop on mismatch.
+## What runs where
 
-| Shell | Command |
+| Component | Responsibility |
 | --- | --- |
-| Linux or Termux | `sha256sum *.zip` |
-| macOS | `shasum -a 256 *.zip` |
-| PowerShell | `Get-FileHash *.zip -Algorithm SHA256` |
+| umem-core | Foreground memory server bound to 127.0.0.1 in the example. Owns the data directory and enforces license limits. |
+| bubu-ctl | Management client. Reads the port and token from the path in BUBU_CTL_CONFIG. It exits after each command. |
+| Your integration | Chooses what to store and when to search. CTL 0.3.0 provides no message ingestion or search commands. |
 
-Extract all files to a private directory. Read `README.txt` for platform signature checks, `legal/SOFTWARE-LICENSE.txt`, `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. A checksum alone does not establish publisher identity.
+Use the same profile for both terminals. The README sets BUBU_CTL_CONFIG explicitly so that setup leaves any default profile alone. The server receives the corresponding token through UMEM_INTERNAL_TOKEN. Do not source the config as shell code or paste it into an issue.
 
-## 2. Initialize once
+## Diagnose a failed start
 
-Use a fresh OS profile if you already have a controller configuration. Pick an unused local port and a new private data directory. Both terminals must use the same OS profile and package directory. Keep the generated ctl.env and initialization output private.
+| Symptom | First check |
+| --- | --- |
+| GitHub returns 404 | Check access with `gh auth status` and confirm the exact release tag. Private repositories require account access. |
+| Digest mismatch | Stop. Confirm the filename and tag. Download again into a fresh location. Report repeated failures privately. |
+| Cannot execute | Check CPU and OS, Unix permissions and the package signature. On Android use Termux home instead of shared storage. |
+| Address in use | Check whether terminal 1 is already running. For a new instance choose a separate folder and change both 18920 values before initialization. |
+| Connection refused | Check terminal 1 and the configured port. Confirm both terminals refer to the same folder. |
+| Unauthorized | Restore the matching ctl.env. Never regenerate credentials in a live data directory. |
+| Unexpected tier | Run info locally. Contact support privately about entitlements. Avoid posting raw JSON. |
 
-**Linux, macOS or Termux** — run in a Bash terminal inside the extracted folder. On Android use Termux home storage.
+## Restart, upgrade and rollback
 
-```bash
-chmod +x bubu-ctl umem-core
-./bubu-ctl init --port 18920 --json
-```
+1. Stop the foreground server with Ctrl+C. Wait until it exits.
+2. Back up the entire installation privately, including data, configuration and the original ZIP. Keep credentials out of Git and cloud sync.
+3. Verify the replacement archive in a separate directory. Check its release notes for migration requirements. Test with an isolated copy before changing the working installation.
+4. For rollback, stop the new process and restore the old executables and their matching pre-upgrade data together. Do not assume older kernels can read newer on-disk formats.
 
-**Windows PowerShell**
-
-```powershell
-.\bubu-ctl.exe init --port 18920 --json
-```
-
-## 3. Start the server
-
-At the hidden prompt enter only the value of BUBU_CTL_TOKEN from the generated ctl.env. Keep this terminal open. The examples create a new directory and bind to loopback.
-
-```bash
-export UMEM_HOST=127.0.0.1 UMEM_PORT=18920
-export UMEM_BASE_DIR="$HOME/bubu-memory-18920"
-mkdir -m 700 "$UMEM_BASE_DIR" &&
-  read -rsp 'Controller token: ' UMEM_INTERNAL_TOKEN &&
-  export UMEM_INTERNAL_TOKEN && ./umem-core
-unset UMEM_INTERNAL_TOKEN
-```
-
-```powershell
-$env:UMEM_HOST = '127.0.0.1'
-$env:UMEM_PORT = '18920'
-$env:UMEM_BASE_DIR = Join-Path $HOME 'bubu-memory-18920'
-New-Item -ItemType Directory -Path $env:UMEM_BASE_DIR -ErrorAction Stop | Out-Null
-$secret = Read-Host 'Controller token' -AsSecureString
-try {
-    $env:UMEM_INTERNAL_TOKEN = [Net.NetworkCredential]::new('', $secret).Password
-    .\umem-core.exe
-} finally {
-    Remove-Item Env:UMEM_INTERNAL_TOKEN -ErrorAction SilentlyContinue
-}
-```
-
-## 4. Check the connection
-
-In terminal two run `./bubu-ctl info --json` or `.\bubu-ctl.exe info --json`. A successful JSON status response confirms that the controller can reach the server. Explore `bubu-ctl --help` and `bubu-ctl help COMMAND` using the same executable path.
-
-- **Connection refused** — check terminal one and match the configured port.
-- **Authentication failed** — check that the token belongs to this profile and instance. Never post it.
-- **Directory already exists** — for a restart, reuse the intended data directory and skip initialization and directory creation. For an independent instance, use a fresh profile, port and path.
-
-Stop with Ctrl+C before backing up the data directory. Keep the configuration and backup private. Before an upgrade, retain the previous ZIP and a stopped-server backup.
+Keep this setup on loopback. A remote deployment needs a separate network and authentication design.
