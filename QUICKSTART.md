@@ -2,6 +2,8 @@
 
 Start with the [copyable commands](README.md#quick-start). If you downloaded a ZIP manually, compare its full SHA-256 with [the pinned list](SHA256SUMS.txt), then extract the entire package directly into a new private `bubu-microstack` directory under your home folder. On Unix run `chmod 700 bubu-ctl umem-core` there. Continue with step 2 for your shell.
 
+[CLI commands and restart test](CLI.md) · [REST contract](REST_API.md) · [Archive checks](VERIFICATION.md)
+
 ## What runs where
 
 | Component | Responsibility |

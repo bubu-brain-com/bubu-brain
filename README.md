@@ -2,7 +2,7 @@
 
 **Self-hosted memory for AI agents, managed from the command line.**
 
-[REST API](REST_API.md) | [Quick start](#short-commands) · [Download for your platform](#native-downloads) · [Latest release](https://github.com/bubu-brain-com/bubu-brain/releases/latest) · [Verify a package](VERIFICATION.md) · [Troubleshooting](QUICKSTART.md)
+[CLI guide](CLI.md) · [REST API](REST_API.md) · [Quick start](#short-commands) · [Download for your platform](#native-downloads) · [Latest release](https://github.com/bubu-brain-com/bubu-brain/releases/latest) · [Verify a package](VERIFICATION.md) · [Troubleshooting](QUICKSTART.md)
 
 Keep a searchable record of the messages your application chooses to save. A support agent, for example, can retrieve an earlier decision by keyword after a session ends. Native storage and keyword search require no LLM or embeddings.
 
@@ -14,13 +14,23 @@ Keep a searchable record of the messages your application chooses to save. A sup
 
 This repository distributes **prebuilt binaries** with setup scripts and verification tools. The kernel and CLI are proprietary. Each platform ZIP includes both programs, the software terms and third-party notices. For graphical administration, a gateway and HTTPS proxy, see the [full application](https://bubu-brain.com/#downloads).
 
+## Choose the right interface
+
+| Goal | Start here | First evidence |
+| --- | --- | --- |
+| Run a local memory server | [Install the Microstack](#short-commands) | The kernel stays running in terminal 1. |
+| Check configuration and license usage | [CTL reference](CLI.md) | Both checks exit successfully and return JSON. |
+| Store a message and find it again | [REST walkthrough](REST_API.md#first-request) | A write receipt and an exact lookup agree on the content. |
+| Connect an MCP client over HTTPS | [Full application](https://bubu-brain.com/#technical-reference) | The agent can list the tools allowed by its profile. |
+| Store files and review code | [BUBU DATA](https://github.com/bubu-brain-com/bubu-data) | A separately scoped DATA agent can see its workspace. |
+
 ## Quick start
 
 Use two terminals in the same user account. Start in a private, non-synced home directory with port **18920** free. These commands use [GitHub CLI](https://cli.github.com/) to download a pinned release. Sign in with `gh auth login` if needed. Prefer a manual install? [Download a ZIP](#native-downloads) and follow the [manual setup](QUICKSTART.md). No compiler is required.
 
 ### Short commands
 
-With Git and GitHub CLI installed, clone once and run the helper for your shell. Installation verifies the ZIP before extraction. To review the bundled license and notices before launch, run the install and start commands separately. The helper uses the same steps as the expanded commands below.
+On Windows use PowerShell 7. On Linux use x86-64. For Android ARM64, use Termux and run `pkg install git gh unzip coreutils`. With Git and GitHub CLI installed, clone once and run the helper for your shell. Installation verifies the ZIP before extraction. To review the bundled license and notices before launch, run the install and start commands separately. The helper uses the same steps as the expanded commands below.
 
 See [verification by platform](VERIFICATION.md) for the scope of the package and runtime checks.
 
@@ -47,7 +57,7 @@ gh repo clone bubu-brain-com/bubu-brain &&
 | PowerShell 7 | `pwsh -File ./microstack.ps1 status` | `pwsh -File ./microstack.ps1 start` |
 | Bash | `bash microstack.sh status` | `bash microstack.sh start` |
 
-If you used the helper, skip the expanded setup below. Both paths use the same installation folder.
+If status succeeds, continue to the [first REST request](#memory-server-rest-api). Skip the expanded setup below. Both paths use the same installation folder.
 
 ### Windows PowerShell
 
@@ -108,7 +118,7 @@ $env:BUBU_CTL_CONFIG = Join-Path $PWD 'ctl.env'
 
 ### Linux, macOS and Android
 
-Use Bash with `gh`, `unzip` and either `sha256sum` or `shasum`. In Termux, install prerequisites with `pkg install gh unzip coreutils` and work inside Termux home. On Apple Silicon use a native terminal. On Linux the script chooses GNU for glibc and static musl otherwise.
+Use Bash with `gh`, `unzip` and either `sha256sum` or `shasum`. In Termux, install prerequisites with `pkg install git gh unzip coreutils` and work inside Termux home. On Apple Silicon use a native terminal. On Linux the script chooses GNU for glibc and static musl otherwise.
 
 **1. Download once.** The script checks the OS, CPU and full SHA-256 before extraction.
 

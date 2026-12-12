@@ -4,6 +4,17 @@ Kernel **2.5.49** · [Start the server](README.md#quick-start) · [Python client
 
 The native Microstack accepts HTTP directly. No agent, skill, MCP bridge, LLM or embedding service is required. This guide covers the local memory workflow and operator routes. A hosted gateway may have different credentials and permissions.
 
+## Pick the correct endpoint
+
+| Interface | Destination | Credential |
+| --- | --- | --- |
+| Direct Microstack HTTP | Local kernel on loopback | Internal token from the local profile |
+| Full application REST | Your configured HTTPS gateway | Scoped agent credential configured in that application |
+| Full application MCP | Your configured gateway at /mcp | The connection’s own authorized identity |
+| BUBU DATA MCP | Separate DATA installation at /mcp.php | A DATA agent credential or OAuth session |
+
+A [skill](https://github.com/bubu-brain-com/skills) provides instructions. It cannot grant permissions or create a running service. Never reuse internal tokens as gateway or DATA credentials.
+
 ## First request
 
 Start the kernel in terminal 1. In terminal 2, open the repository root. The example uses Python 3.10+ and the standard library. On Unix substitute `python3` for `python` if needed.
