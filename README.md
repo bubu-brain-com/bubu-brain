@@ -49,11 +49,11 @@ If you used the helper, skip the expanded setup below. Both paths use the same i
 & {
     $ErrorActionPreference = 'Stop'
     $root = Join-Path $HOME 'bubu-microstack'
-    $zip = 'BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip'
-    $expected = '539d1bccba2474a32f2ee660f7c2466b68b167f4dc183edde4446b1c892b5720'
+    $zip = 'BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip'
+    $expected = '24e3c84644bc8c9c37d32c580fc3d861aec65ffe165344346f212d9cf546c74c'
     if (Test-Path $root) { throw 'Directory exists. Use step 2 to restart.' }
     New-Item -ItemType Directory -Path $root | Out-Null
-    gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p $zip -D $root
+    gh release download v2.5.49-ctl.0.3.0-docs-r1 -R bubu-brain-com/bubu-brain -p $zip -D $root
     if ($LASTEXITCODE) { throw 'Download failed' }
     $file = Join-Path $root $zip
     if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }
@@ -111,19 +111,20 @@ Use Bash with `gh`, `unzip` and either `sha256sum` or `shasum`. In Termux, insta
     Darwin-x86_64) target=macos-x86_64; hash=569aa0a2f26fe404757611ed87070698aa3068936b0e4b15f8a7801c6109604b ;;
     Linux-x86_64)
       if getconf GNU_LIBC_VERSION 2>/dev/null | grep -q glibc; then
-        target=linux-x86_64; hash=548dd0824bfc40846c8a1e40b14c03f13dc5a666a488f17a31488b11ee6e8c7b
+        target=linux-x86_64; hash=1fb01beb288576d7b57ffe6b9768432d3839a8e4986d8f5fa2ddced440b84f8f
       else
-        target=linux-x86_64-musl-static; hash=04fcecdf98976e189439edde673a54c38adfc008ea987c0dc21d89689164a94d
+        target=linux-x86_64-musl-static; hash=595be1385515160a4ec9e47ed0e8cf9e4e7360b576935dc3430a9cbfe6787f30
       fi ;;
     Linux-aarch64|Android-aarch64)
       [ -n "${ANDROID_ROOT:-}" ] || { echo 'Requires Android ARM64'; exit 1; }
-      target=android-aarch64; hash=3e8118523b0eebbd4602cfcdd6f166056c2b723897089e340caf111243c0f476 ;;
+      target=android-aarch64; hash=61ba1c2dc0f75e85714f5559d0d88e704392135606d6f6b1b6297383aa0b9ccf ;;
     *) echo 'Unsupported platform'; exit 1 ;;
   esac
   mkdir "$HOME/bubu-microstack"
   cd "$HOME/bubu-microstack"
-  zip="BUBU-CTL-0.3.0-kernel-2.5.49-$target.zip"
-  gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p "$zip"
+  case "$target" in macos-*) suffix="" ;; *) suffix="-docs-r1" ;; esac
+  zip="BUBU-CTL-0.3.0-kernel-2.5.49-$target$suffix.zip"
+  gh release download v2.5.49-ctl.0.3.0-docs-r1 -R bubu-brain-com/bubu-brain -p "$zip"
   if command -v sha256sum >/dev/null; then
     actual=$(sha256sum "$zip")
   else
@@ -177,15 +178,15 @@ Choose one ZIP. GitHub's automatic source archives contain documentation and too
 
 | Platform | Package | Size | SHA-256 prefix |
 | --- | --- | ---: | --- |
-| Windows x64 | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip) | 4.54 MiB | `539d1bccba24` |
-| macOS / Apple Silicon | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip) | 3.44 MiB | `a7294240bb66` |
-| macOS / Intel | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip) | 4.23 MiB | `569aa0a2f26f` |
-| Linux x64 / GNU | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64.zip) | 4.01 MiB | `548dd0824bfc` |
-| Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static.zip) | 4.01 MiB | `04fcecdf9897` |
-| Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64.zip) | 3.65 MiB | `3e8118523b0e` |
+| Windows x64 | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip) | 4.54 MiB | `24e3c84644bc` |
+| macOS / Apple Silicon | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip) | 3.44 MiB | `a7294240bb66` |
+| macOS / Intel | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip) | 4.23 MiB | `569aa0a2f26f` |
+| Linux x64 / GNU | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-docs-r1.zip) | 4.01 MiB | `1fb01beb2885` |
+| Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static-docs-r1.zip) | 4.01 MiB | `595be1385515` |
+| Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64-docs-r1.zip) | 3.65 MiB | `61ba1c2dc0f7` |
 
 ## License and support
 
-The binaries are proprietary. Read [the software terms](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt), `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Windows, Linux and Android legal documents reference an older kernel. See [verification notes](VERIFICATION.md).
+The binaries are proprietary. Read [the software terms](https://bubu-brain.com/static/bubu-selfhost-license-2026-12-01.txt), `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Revision 1 corrects the release identifiers in the Windows, Linux and Android legal documents. See [verification notes](VERIFICATION.md).
 
 [Report a problem](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)

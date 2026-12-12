@@ -5,11 +5,11 @@ switch ($Command) {
         & {
             $ErrorActionPreference = 'Stop'
             $root = Join-Path $HOME 'bubu-microstack'
-            $zip = 'BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64.zip'
-            $expected = '539d1bccba2474a32f2ee660f7c2466b68b167f4dc183edde4446b1c892b5720'
+            $zip = 'BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip'
+            $expected = '24e3c84644bc8c9c37d32c580fc3d861aec65ffe165344346f212d9cf546c74c'
             if (Test-Path $root) { throw 'Directory exists. Use step 2 to restart.' }
             New-Item -ItemType Directory -Path $root | Out-Null
-            gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p $zip -D $root
+            gh release download v2.5.49-ctl.0.3.0-docs-r1 -R bubu-brain-com/bubu-brain -p $zip -D $root
             if ($LASTEXITCODE) { throw 'Download failed' }
             $file = Join-Path $root $zip
             if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw 'SHA-256 mismatch' }

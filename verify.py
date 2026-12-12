@@ -31,7 +31,7 @@ def read_pins(path):
         if name in pins or not re.fullmatch("[0-9a-f]{64}", value):
             raise ValueError(f"Duplicate or malformed pin: {name}")
         pins[name] = value
-    if set(pins) != {PREFIX + key + ".zip" for key in TARGETS}:
+    if set(pins) != {PREFIX + key + (".zip" if key.startswith("macos") else "-docs-r1.zip") for key in TARGETS}:
         raise ValueError("Expected exactly the six published filenames")
     return pins
 
@@ -50,7 +50,7 @@ def matches_cpu(data, target):
 def verify(path, pins):
     if path.name not in pins or digest(path.read_bytes()) != pins[path.name]:
         raise ValueError(f"Unknown filename or SHA-256 mismatch: {path.name}")
-    target = TARGETS[path.name[len(PREFIX):-4]]
+    target = TARGETS[path.name[len(PREFIX):-4].removesuffix("-docs-r1")]
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names) or archive.testzip():

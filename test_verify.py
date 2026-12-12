@@ -14,7 +14,7 @@ class ReleaseTests(unittest.TestCase):
         self.readme = (verify.ROOT / "README.md").read_text(encoding="utf-8")
 
     def test_links_and_hashes(self):
-        prefix = "https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0/"
+        prefix = "https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/"
         urls = re.findall(r"\[ZIP\]\(([^)]+)\)", self.readme)
         self.assertCountEqual(urls, [prefix + name for name in self.pins])
         for value in self.pins.values():
@@ -51,6 +51,6 @@ class ReleaseTests(unittest.TestCase):
             script = 'microstack.ps1' if 'windows' in name else 'microstack.sh'
             body = (verify.ROOT / script).read_text(encoding='utf-8')
             self.assertIn(value, body)
-            self.assertIn('v2.5.49-ctl.0.3.0', body)
+            self.assertIn('v2.5.49-ctl.0.3.0-docs-r1', body)
             self.assertIn('doctor --json', body)
             self.assertIn('info --json', body)

@@ -10,19 +10,20 @@ case "${1:-status}" in
     Darwin-x86_64) target=macos-x86_64; hash=569aa0a2f26fe404757611ed87070698aa3068936b0e4b15f8a7801c6109604b ;;
     Linux-x86_64)
       if getconf GNU_LIBC_VERSION 2>/dev/null | grep -q glibc; then
-        target=linux-x86_64; hash=548dd0824bfc40846c8a1e40b14c03f13dc5a666a488f17a31488b11ee6e8c7b
+        target=linux-x86_64; hash=1fb01beb288576d7b57ffe6b9768432d3839a8e4986d8f5fa2ddced440b84f8f
       else
-        target=linux-x86_64-musl-static; hash=04fcecdf98976e189439edde673a54c38adfc008ea987c0dc21d89689164a94d
+        target=linux-x86_64-musl-static; hash=595be1385515160a4ec9e47ed0e8cf9e4e7360b576935dc3430a9cbfe6787f30
       fi ;;
     Linux-aarch64|Android-aarch64)
       [ -n "${ANDROID_ROOT:-}" ] || { echo 'Requires Android ARM64'; exit 1; }
-      target=android-aarch64; hash=3e8118523b0eebbd4602cfcdd6f166056c2b723897089e340caf111243c0f476 ;;
+      target=android-aarch64; hash=61ba1c2dc0f75e85714f5559d0d88e704392135606d6f6b1b6297383aa0b9ccf ;;
     *) echo 'Unsupported platform'; exit 1 ;;
   esac
   mkdir "$HOME/bubu-microstack"
   cd "$HOME/bubu-microstack"
-  zip="BUBU-CTL-0.3.0-kernel-2.5.49-$target.zip"
-  gh release download v2.5.49-ctl.0.3.0 -R bubu-brain-com/bubu-brain -p "$zip"
+  case "$target" in macos-*) suffix="" ;; *) suffix="-docs-r1" ;; esac
+  zip="BUBU-CTL-0.3.0-kernel-2.5.49-$target$suffix.zip"
+  gh release download v2.5.49-ctl.0.3.0-docs-r1 -R bubu-brain-com/bubu-brain -p "$zip"
   if command -v sha256sum >/dev/null; then
     actual=$(sha256sum "$zip")
   else
