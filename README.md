@@ -2,7 +2,7 @@
 
 **Self-hosted memory for AI agents, managed from the command line.**
 
-[Quick start](#short-commands) · [Download for your platform](#native-downloads) · [Latest release](https://github.com/bubu-brain-com/bubu-brain/releases/latest) · [Verify a package](VERIFICATION.md) · [Troubleshooting](QUICKSTART.md)
+[REST API](REST_API.md) | [Quick start](#short-commands) · [Download for your platform](#native-downloads) · [Latest release](https://github.com/bubu-brain-com/bubu-brain/releases/latest) · [Verify a package](VERIFICATION.md) · [Troubleshooting](QUICKSTART.md)
 
 Keep a searchable record of the messages your application chooses to save. A support agent, for example, can retrieve an earlier decision by keyword after a session ends. Native storage and keyword search require no LLM or embeddings.
 
@@ -50,6 +50,8 @@ gh repo clone bubu-brain-com/bubu-brain &&
 If you used the helper, skip the expanded setup below. Both paths use the same installation folder.
 
 ### Windows PowerShell
+
+Use the copy button on each block. Keep `$env:` attached to the variable name and use the exact port string `18920` without spaces.
 
 **1. Download once.** The hash check runs before extraction. An existing installation stops the command.
 
@@ -124,7 +126,7 @@ Use Bash with `gh`, `unzip` and either `sha256sum` or `shasum`. In Termux, insta
         target=linux-x86_64-musl-static; hash=595be1385515160a4ec9e47ed0e8cf9e4e7360b576935dc3430a9cbfe6787f30
       fi ;;
     Linux-aarch64|Android-aarch64)
-      [ -n "${ANDROID_ROOT:-}" ] || { echo 'Requires Android ARM64'; exit 1; }
+      [ -n "${ANDROID_ROOT:-}" ] || { echo 'Linux ARM64 is not built. This ARM64 target requires Android/Termux.'; exit 1; }
       target=android-aarch64; hash=61ba1c2dc0f75e85714f5559d0d88e704392135606d6f6b1b6297383aa0b9ccf ;;
     *) echo 'Unsupported platform'; exit 1 ;;
   esac
@@ -182,6 +184,8 @@ Stop with **Ctrl+C** in terminal 1. Repeat steps 2 and 3 to restart. Keep `ctl.e
 
 ## Native downloads
 
+**Linux ARM64 is not built for this release.** Linux packages require x86-64. The aarch64 package targets Android/Termux only. For Apple Silicon use macOS ARM64.
+
 Choose one ZIP. GitHub's automatic source archives contain documentation and tooling only. The short hashes identify files. Always compare the [full SHA-256](SHA256SUMS.txt).
 
 | Platform | Package | Size | SHA-256 prefix |
@@ -193,10 +197,23 @@ Choose one ZIP. GitHub's automatic source archives contain documentation and too
 | Linux x64 / static musl | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static-docs-r1.zip) | 3.99 MiB | `595be1385515` |
 | Android ARM64 / Termux | [ZIP](https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64-docs-r1.zip) | 3.64 MiB | `61ba1c2dc0f7` |
 
+## Memory Server REST API
+
+With the server running, open a second terminal in the repository root. Check health and search without writing data (Python 3.10+, use python3 on Unix).
+
+```sh
+python rest_client.py health
+python rest_client.py recall "release decision" --historical
+```
+
+[Direct HTTP guide](REST_API.md) | [Python example](rest_client.py) | [Write a session](REST_API.md#write-a-session) | [Bounded recall](REST_API.md#bite-to-rebite)
+
+The guide covers authentication, tenant selection, safe retries, lookup by ID and ledger verification. No external skill is required.
+
 ## Integrations
 
-- [BUBU Brain REST API skill](https://github.com/bubu-brain-com/skills/blob/main/skills/umem-rust-core-rest-api/SKILL.md) documents how agents can work with the memory kernel. Check the API requirements before connecting a client.
-- [BUBU DATA adapter](https://github.com/bubu-brain-com/bubu-data/tree/main/adapter) shows how to associate a file version with an existing memory entry. BUBU DATA is optional.
+- [BUBU Brain REST API skill](https://github.com/bubu-brain-com/skills/blob/main/skills/umem-rust-core-rest-api/SKILL.md) documents how agents can work with the memory kernel. For a direct integration, start with the [native HTTP contract](REST_API.md).
+- [BUBU DATA adapter](https://github.com/bubu-brain-com/bubu-data/blob/main/adapter/README.md) shows how to associate a file version with an existing memory entry. BUBU DATA is optional.
 
 ## License and support
 

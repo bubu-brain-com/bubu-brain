@@ -12,6 +12,10 @@ Start with the [copyable commands](README.md#quick-start). If you downloaded a Z
 
 Use the same profile for both terminals. The README sets BUBU_CTL_CONFIG explicitly so that setup leaves any default profile alone. The server receives the corresponding token through UMEM_INTERNAL_TOKEN. Do not source the config as shell code or paste it into an issue.
 
+## Connect a REST client
+
+From the repository root, run `python rest_client.py health` in terminal 2 with Python 3.10 or later. This checks connectivity. To test a write in a disposable profile, follow the [REST walkthrough](REST_API.md#first-request). See [authentication](REST_API.md#connection-and-authentication), [session writes](REST_API.md#write-a-session), [bounded recall](REST_API.md#bite-to-rebite) and [HTTP error handling](REST_API.md#failure-handling).
+
 ## Diagnose a failed start
 
 | Symptom | First check |

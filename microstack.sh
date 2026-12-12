@@ -15,7 +15,7 @@ case "${1:-status}" in
         target=linux-x86_64-musl-static; hash=595be1385515160a4ec9e47ed0e8cf9e4e7360b576935dc3430a9cbfe6787f30
       fi ;;
     Linux-aarch64|Android-aarch64)
-      [ -n "${ANDROID_ROOT:-}" ] || { echo 'Requires Android ARM64'; exit 1; }
+      [ -n "${ANDROID_ROOT:-}" ] || { echo 'Linux ARM64 is not built. This ARM64 target requires Android/Termux.'; exit 1; }
       target=android-aarch64; hash=61ba1c2dc0f75e85714f5559d0d88e704392135606d6f6b1b6297383aa0b9ccf ;;
     *) echo 'Unsupported platform'; exit 1 ;;
   esac
