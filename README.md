@@ -202,4 +202,4 @@ Choose one ZIP. GitHub's automatic source archives contain documentation and too
 
 The binaries are proprietary. Read `legal/SOFTWARE-LICENSE.txt`, `legal/ACTIVATION-PRIVACY.txt` and `THIRD-PARTY-NOTICES.txt`. No activation key is bundled. Revision 1 corrects the release identifiers in the Windows, Linux and Android legal documents. See [verification notes](VERIFICATION.md).
 
-[Report a problem](https://github.com/bubu-brain-com/bubu-brain/issues/new) · [Contributing](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)
+[Report a problem](https://github.com/bubu-brain-com/bubu-brain/issues/new?template=package-report.md) · [Contributing](CONTRIBUTING.md) / [Security reports](SECURITY.md) / [Release history](CHANGELOG.md)
