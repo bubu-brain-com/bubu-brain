@@ -220,6 +220,24 @@ python rest_client.py recall "release decision" --historical
 
 The guide covers authentication, tenant selection, safe retries, lookup by ID and ledger verification. No external skill is required.
 
+## BITE-to-ReBITE
+
+A search result tells you where to look. The surrounding conversation tells you what actually happened.
+
+**Why did we decide against Redis?** In this fictional example, the only message containing Redis is a proposal at 09:47 UTC. At 10:03 the team raises the cost of operating another service. At 10:21 someone proposes PostgreSQL. At 10:26 the owner approves that alternative.
+
+1. Find an anchor with `GET /recall?q=Redis&limit=5`. Keep the timestamp, session and full entry hash.
+2. Keep the query and scope. Check the next 30 minutes and the preceding hour. With fewer than eight relevant unique hits, extend the lookback to two hours and then five.
+3. Check what is missing. The forward interval ends at 10:17. Extending the lookback cannot find a later approval. With authorized chronological access, inspect the next interval in that thread, including replies without the keyword. Otherwise report that the outcome remains unverified.
+
+The [REST guide](REST_API.md#bite-to-rebite) covers the standard query path. A compatible MCP client uses its advertised recall tool and connection scope. Additional time routes depend on the server. Keep source records, interpretation and gaps distinct.
+
+[Read the workflow](https://github.com/bubu-brain-com/skills/tree/main/skills/bubu-brain-recall-workflow) or install it in a compatible agent.
+
+```sh
+npx skills add bubu-brain-com/skills --skill bubu-brain-recall-workflow
+```
+
 ## Integrations
 
 - [BUBU Brain REST API skill](https://github.com/bubu-brain-com/skills/blob/main/skills/umem-rust-core-rest-api/SKILL.md) documents how agents can work with the memory kernel. For a direct integration, start with the [native HTTP contract](REST_API.md).
