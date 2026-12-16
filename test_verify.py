@@ -55,3 +55,14 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn('microstack', body)
             self.assertIn('doctor --json', body)
             self.assertIn('info --json', body)
+
+    def test_release_layout_and_instructions(self):
+        cli = (verify.ROOT / 'CLI.md').read_text(encoding='utf-8')
+        for word in ('--release', '--grant-only', '--base-dir', '--kernel', '--token', 'bubu-activate'):
+            self.assertIn(word, cli)
+        for script in ('microstack.ps1', 'microstack.sh'):
+            body = (verify.ROOT / script).read_text(encoding='utf-8').replace(chr(92), '/')
+            for path in ('microstack/bubu-ctl', 'microstack/umem-core'):
+                self.assertIn(path, body)
+            self.assertNotIn('docs-r1', body)
+            self.assertIn('18920', body)
