@@ -1,6 +1,6 @@
 # Memory Server REST API
 
-Kernel **2.5.49** · [Start the server](README.md#quick-start) · [Python client](rest_client.py) · [Operations](QUICKSTART.md)
+Kernel **2.5.53** · [Start the server](README.md#quick-start) · [Python client](rest_client.py) · [Operations](QUICKSTART.md)
 
 The native Microstack accepts HTTP directly. No agent, skill, MCP bridge, LLM or embedding service is required. This guide covers the local memory workflow and operator routes. A hosted gateway may have different credentials and permissions.
 
