@@ -1,47 +1,32 @@
-# Release verification
+# Verify a Microstack archive
 
-Scope: **v2.5.49-ctl.0.3.0-docs-r1**, reviewed 12 December 2026. Use the verifier and checksums from this tag for these exact packages.
+Use the [six SHA-256 values](SHA256SUMS.txt) for kernel 2.5.53, CTL 0.3.0 and bubu-activate 0.3.3. The [public manifest](https://download.bubu-brain.com/latest/manifest.json) lists desktop and mobile applications separately under platforms. Use the controllers section for Microstack downloads. Compare the full filename and hash before extraction.
 
-| Target | ZIP / payloads | Both executable headers | Signature review | Runtime in this review |
-| --- | --- | --- | --- | --- |
-| Windows x64 | Pass / 9 | PE x64 | CMS checked | Start, doctor, info, restart |
-| Linux GNU x64 | Pass / 9 | ELF x64 | CMS checked | Not repeated |
-| Linux static musl x64 | Pass / 9 | ELF x64 | CMS checked | Not repeated |
-| Android ARM64 | Pass / 9 | ELF AArch64 | CMS checked | Not repeated |
-| macOS Apple Silicon | Pass / 8 | Mach-O ARM64 | Not repeated on macOS | Not repeated |
-| macOS Intel | Pass / 8 | Mach-O x64 | Not repeated on macOS | Not repeated |
+## One ZIP
 
-Both executables in every package match the previous release byte for byte. The maintainer reports separate platform testing. This table describes only the additional packaging review. The Windows test used a local copy of the ZIP in place of the network download, a fresh configuration, loopback and PowerShell 7. Both status commands returned JSON on first start and restart. This review did not test a memory write, recall, license activation, graceful shutdown or backup restoration. CPU headers alone do not prove ABI compatibility.
+From the matching repository checkout, with Python 3.9 or later, pass the path of the original ZIP. Replace the filename for your platform.
 
-## Reproduce the archive checks
+~~~powershell
+py -3 verify.py "$HOME/Downloads/BUBU-CTL-0.3.0-kernel-2.5.53-windows-x86_64.zip"
+~~~
 
-From a checkout of main with Python 3.10+ and GitHub CLI, use a fresh destination.
+~~~bash
+python3 verify.py "$HOME/Downloads/BUBU-CTL-0.3.0-kernel-2.5.53-linux-x86_64.zip"
+~~~
 
-```sh
-gh release download v2.5.49-ctl.0.3.0-docs-r1 -R bubu-brain-com/bubu-brain -p 'BUBU-CTL-*.zip' -D packages
+For a manual comparison use Get-FileHash with -Algorithm SHA256 on Windows, sha256sum on Linux or shasum -a 256 on macOS. A mismatch means stop and obtain a fresh copy from the [download table](README.md#downloads).
+
+## All six ZIPs
+
+Place all six original ZIPs directly in a directory called packages. Run the following from the repository root with Python 3.9 or later. On Windows substitute py -3 for python3.
+
+~~~bash
 python3 verify.py packages
-```
+python3 -m unittest discover -v
+~~~
 
-On Windows use `py -3 verify.py packages`. A single ZIP path also works. Expect one OK line per package and exit code 0. Any mismatch stops the check. The verifier uses the repository pins, checks CRC, manifest identity, member names, byte counts, SHA-256 and executable headers. It never extracts or launches a binary. The extra macOS legal manifest is covered by the ZIP digest.
+The verifier checks the archive digest, ZIP integrity, target and versions, manifest inventory, payload sizes and hashes, and the CPU headers of the three executables. It checks for the outer CMS signature and the inner platform signature file. It does not establish certificate trust, Apple notarization or operating-system acceptance. Obtain the checksum list from a trusted checkout. If you have an older package, use the verification files from its original release tag.
 
-## Publisher signatures
+## Runtime acceptance
 
-The Python tool does not verify signatures. Independently validate the publisher before relying on a download. See the included README.txt.
-
-- Windows, Linux and Android use an embedded CMS manifest. Signature math, embedded bytes and the documented certificate fingerprint matched. The fingerprint is `d9ee582f298cdf5a8e332109e4dcb749efe59bc3d4e99b56a38d64d2f63b4876`. The signing run verified the four timestamped manifests with SignTool and SignedCms. The separate offline check verified the signature math and payloads without a fresh revocation check. The Windows EXEs have no individual Authenticode signatures.
-- Both Mac packages use a detached Apple signature. On the matching Mac, run the commands below from the extracted directory and confirm the expected developer identity, Swarmworx GmbH (7UDDFARHMY).
-
-```sh
-codesign --verify --strict --detached manifest.json.codesign manifest.json
-codesign --verify --strict bubu-ctl
-codesign --verify --strict umem-core
-codesign -dv --verbose=4 umem-core
-```
-
-## Documentation revision 1
-
-Only line 5 of SOFTWARE-LICENSE.txt and ACTIVATION-PRIVACY.txt changed in the four non-Mac packages. The release identifiers now read 1.6.9, Android build 127 and kernel 2.5.49. The legal and package manifests were regenerated and the latter signed again. Both Mac ZIPs are unchanged.
-
-## Native acceptance checklist
-
-For each platform record OS version, CPU, shell, package digest, signature result and command exit codes. Use a disposable profile. Run the README from download through status, stop with Ctrl+C, restart, and repeat both checks. Use an authorized integration and synthetic data to test write, restart and recall separately. Never include a real token, customer record or activation key in test evidence.
+Start the server and run [status](QUICKSTART.md#start-and-check). Test [license activation](CLI.md#activation) with an authorized key. Repeat status after a restart. Confirm a synthetic message can be retrieved using the [REST API](REST_API.md). Archive verification alone cannot establish that these operations work on your device.
