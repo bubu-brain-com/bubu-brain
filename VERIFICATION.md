@@ -4,7 +4,7 @@ Use the [six SHA-256 values](SHA256SUMS.txt) for kernel 2.5.53, CTL 0.3.0 and bu
 
 ## One ZIP
 
-From the matching repository checkout, with Python 3.9 or later, pass the path of the original ZIP. Replace the filename for your platform.
+From the matching repository checkout, with Python 3.10 or later, pass the path of the original ZIP. Replace the filename for your platform.
 
 ~~~powershell
 py -3 verify.py "$HOME/Downloads/BUBU-CTL-0.3.0-kernel-2.5.53-windows-x86_64.zip"
@@ -18,7 +18,7 @@ For a manual comparison use Get-FileHash with -Algorithm SHA256 on Windows, sha2
 
 ## All six ZIPs
 
-Place all six original ZIPs directly in a directory called packages. Run the following from the repository root with Python 3.9 or later. On Windows substitute py -3 for python3.
+Place all six original ZIPs directly in a directory called packages. Run the following from the repository root with Python 3.10 or later. On Windows substitute py -3 for python3.
 
 ~~~bash
 python3 verify.py packages
