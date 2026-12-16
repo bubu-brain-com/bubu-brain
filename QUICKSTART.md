@@ -1,40 +1,36 @@
-# Operating a local Microstack
+# Install and operate the Microstack
 
-Start with the [copyable commands](README.md#quick-start). If you downloaded a ZIP manually, compare its full SHA-256 with [the pinned list](SHA256SUMS.txt), then extract the entire package directly into a new private `bubu-microstack` directory under your home folder. On Unix run `chmod 700 bubu-ctl umem-core` there. Continue with step 2 for your shell.
+[Choose a package](README.md#downloads) · [Verify the ZIP](VERIFICATION.md) · [Activate](CLI.md#activation)
 
-[CLI commands and restart test](CLI.md) · [REST contract](REST_API.md) · [Archive checks](VERIFICATION.md)
+## Fresh installation
 
-## What runs where
+Use the [repository helpers](README.md#quick-start) or extract a verified ZIP directly into a new private directory named bubu-microstack in your home directory. Keep the directory structure intact. The root must contain bubu-activate and a microstack directory with bubu-ctl and umem-core. On Windows all three programs have an .exe extension.
 
-| Component | Responsibility |
-| --- | --- |
-| umem-core | Foreground memory server bound to 127.0.0.1 in the example. Owns the data directory and enforces license limits. |
-| bubu-ctl | Management client. Reads the port and token from the path in BUBU_CTL_CONFIG. It exits after each command. |
-| Your integration | Chooses what to store and when to search. CTL 0.3.0 provides no message ingestion or search commands. |
+For manual extraction on Linux, macOS or Android, restore execute permissions before starting the server.
 
-Use the same profile for both terminals. The README sets BUBU_CTL_CONFIG explicitly so that setup leaves any default profile alone. The server receives the corresponding token through UMEM_INTERNAL_TOKEN. Do not source the config as shell code or paste it into an issue.
+~~~bash
+cd "$HOME/bubu-microstack" && chmod 700 bubu-activate microstack/bubu-ctl microstack/umem-core
+~~~
 
-## Connect a REST client
+Use a local filesystem that permits execution. In Termux, keep the installation in the private home directory. On macOS check the publisher and platform security prompts. If a binary is blocked, stop and [report the package](SUPPORT.md).
 
-From the repository root, run `python rest_client.py health` in terminal 2 with Python 3.10 or later. This checks connectivity. To test a write in a disposable profile, follow the [REST walkthrough](REST_API.md#first-request). See [authentication](REST_API.md#connection-and-authentication), [session writes](REST_API.md#write-a-session), [bounded recall](REST_API.md#bite-to-rebite) and [HTTP error handling](REST_API.md#failure-handling).
+## Start and check
 
-## Diagnose a failed start
+Run the matching start command from the repository directory. Leave the first terminal open. Run status from a second terminal in the same repository.
 
-| Symptom | First check |
-| --- | --- |
-| GitHub returns 404 | Check access with `gh auth status` and confirm the exact release tag. Private repositories require account access. |
-| Digest mismatch | Stop. Confirm the filename and tag. Download again into a fresh location. Report repeated failures privately. |
-| Cannot execute | Check CPU and OS, Unix permissions and the package signature. On Android use Termux home instead of shared storage. |
-| Address in use | Check whether terminal 1 is already running. For a new instance choose a separate folder and change both 18920 values before initialization. |
-| Connection refused | Check terminal 1 and the configured port. Confirm both terminals refer to the same folder. |
-| Unauthorized | Restore the matching ctl.env. Never regenerate credentials in a live data directory. |
-| Unexpected tier | Run info locally. Contact support privately about entitlements. Avoid posting raw JSON. |
+| Shell | Terminal 1 | Terminal 2 |
+|---|---|---|
+| PowerShell 7 | `./microstack.ps1 start` | `./microstack.ps1 status` |
+| Bash | `bash microstack.sh start` | `bash microstack.sh status` |
 
-## Restart, upgrade and rollback
+The first start initializes ctl.env and passes its internal token to the kernel. The server uses data under the installation root. Both terminals must use the same OS account. The helpers use 127.0.0.1:18920. For an existing installation on another port, keep its launcher and set UMEM_PORT to the actual port in the REST client terminal. Update executable paths in any custom launcher.
 
-1. Stop the foreground server with Ctrl+C. Wait until it exits.
-2. Back up the entire installation privately, including data, configuration and the original ZIP. Keep credentials out of Git and cloud sync.
-3. Verify the replacement archive in a separate directory. Check its release notes for migration requirements. Test with an isolated copy before changing the working installation.
-4. For rollback, stop the new process and restore the old executables and their matching pre-upgrade data together. Do not assume older kernels can read newer on-disk formats.
+A successful status check runs doctor and info. Confirm the kernel version and effective limits. To check application access, use the [REST walkthrough](REST_API.md#first-request) with synthetic data. To stop the foreground kernel, press Ctrl+C in terminal 1 and wait for it to exit.
 
-Keep this setup on loopback. A remote deployment needs a separate network and authentication design.
+## Upgrade and rollback
+
+1. Stop the kernel. Back up the entire installation privately, including ctl.env, data and the previous ZIP. Keep the original backup unchanged.
+2. Verify the new ZIP and unpack it into a separate empty directory. Review the bundled legal notices. Restore executable permissions as above using the new directory.
+3. Move the old installation aside. Put the new package in its place. Restore ctl.env and the complete data directory to the package root. Preserve install.token, activation-device.id if present, and license files. Do not initialize a replacement profile.
+4. Start once. Allow time for the first state save. Check status and recall a known synthetic record. Restart and confirm the same license status. If the profile is missing or the server refuses a seat, stop and consult [support](SUPPORT.md) before activating again.
+5. To roll back, stop the new kernel and restore the complete matching backup. Preserve any newer data separately before restoring. Never run both installations at once.

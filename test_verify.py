@@ -14,9 +14,9 @@ class ReleaseTests(unittest.TestCase):
         self.readme = (verify.ROOT / "README.md").read_text(encoding="utf-8")
 
     def test_links_and_hashes(self):
-        prefix = "https://github.com/bubu-brain-com/bubu-brain/releases/download/v2.5.49-ctl.0.3.0-docs-r1/"
+        prefix = "https://download.bubu-brain.com/releases/bubu_ctl/"
         urls = re.findall(r"\[ZIP\]\(([^)]+)\)", self.readme)
-        self.assertCountEqual(urls, [prefix + name for name in self.pins])
+        self.assertCountEqual(urls, [prefix + name[len(verify.PREFIX):-4] + "/" + name for name in self.pins])
         for value in self.pins.values():
             self.assertIn(value, self.readme)
 
@@ -51,6 +51,18 @@ class ReleaseTests(unittest.TestCase):
             script = 'microstack.ps1' if 'windows' in name else 'microstack.sh'
             body = (verify.ROOT / script).read_text(encoding='utf-8')
             self.assertIn(value, body)
-            self.assertIn('v2.5.49-ctl.0.3.0-docs-r1', body)
+            self.assertIn('BUBU-CTL-0.3.0-kernel-2.5.53-', body)
+            self.assertIn('microstack', body)
             self.assertIn('doctor --json', body)
             self.assertIn('info --json', body)
+
+    def test_release_layout_and_instructions(self):
+        cli = (verify.ROOT / 'CLI.md').read_text(encoding='utf-8')
+        for word in ('--release', '--grant-only', '--base-dir', '--kernel', '--token', 'bubu-activate'):
+            self.assertIn(word, cli)
+        for script in ('microstack.ps1', 'microstack.sh'):
+            body = (verify.ROOT / script).read_text(encoding='utf-8').replace(chr(92), '/')
+            for path in ('microstack/bubu-ctl', 'microstack/umem-core'):
+                self.assertIn(path, body)
+            self.assertNotIn('docs-r1', body)
+            self.assertIn('18920', body)

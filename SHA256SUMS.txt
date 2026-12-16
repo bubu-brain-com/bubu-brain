@@ -1,6 +1,6 @@
-61ba1c2dc0f75e85714f5559d0d88e704392135606d6f6b1b6297383aa0b9ccf  BUBU-CTL-0.3.0-kernel-2.5.49-android-aarch64-docs-r1.zip
-595be1385515160a4ec9e47ed0e8cf9e4e7360b576935dc3430a9cbfe6787f30  BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-musl-static-docs-r1.zip
-1fb01beb288576d7b57ffe6b9768432d3839a8e4986d8f5fa2ddced440b84f8f  BUBU-CTL-0.3.0-kernel-2.5.49-linux-x86_64-docs-r1.zip
-a7294240bb664238254b2699ca25284841c55cc4845e73d22d6b0f6a2eb55735  BUBU-CTL-0.3.0-kernel-2.5.49-macos-arm64.zip
-569aa0a2f26fe404757611ed87070698aa3068936b0e4b15f8a7801c6109604b  BUBU-CTL-0.3.0-kernel-2.5.49-macos-x86_64.zip
-24e3c84644bc8c9c37d32c580fc3d861aec65ffe165344346f212d9cf546c74c  BUBU-CTL-0.3.0-kernel-2.5.49-windows-x86_64-docs-r1.zip
+2b70e9ea2233c76090ba802e29e77dd5b76ffc445bae78475ca19e4ee13a208b  BUBU-CTL-0.3.0-kernel-2.5.53-android-aarch64.zip
+94cfedec017ae5d513cf0bf355caafa6ab0ca7eeaaf4f2d928d2fd8a495521af  BUBU-CTL-0.3.0-kernel-2.5.53-linux-x86_64-musl-static.zip
+ed45dafbd1658dcd2e6d38382de992be2c55a416e72f39dab37c1f68f06b8d62  BUBU-CTL-0.3.0-kernel-2.5.53-linux-x86_64.zip
+496f95d7af5761c1de5167145fe5cef7e432cb85301c0be62c2880aee1645908  BUBU-CTL-0.3.0-kernel-2.5.53-macos-arm64.zip
+cf1a37cd3057e99f19eefa2a15ca31f8be5cf1ad7eb44d8a721aa4c750cc9b77  BUBU-CTL-0.3.0-kernel-2.5.53-macos-x86_64.zip
+66238e9acc4a6eb521d73db7530f66da70d4a6e08a8537b4d9903fa0fb437d69  BUBU-CTL-0.3.0-kernel-2.5.53-windows-x86_64.zip

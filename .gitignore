@@ -9,3 +9,11 @@ __pycache__/
 *.exe
 /umem-core
 /bubu-ctl
+
+/bubu-activate
+/microstack/
+grant.txt
+license.grant
+license.key
+install.token
+activation-device.id
