@@ -45,16 +45,23 @@ def record_id(row):
     return key.lower()
 
 
-def page(response, label):
+def page(response, label, requested_limit=None):
     if not isinstance(response, dict) or response.get("success") is False:
         raise CoverageError(f"{label}: unsuccessful or malformed response")
     rows = response.get("messages")
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise CoverageError(f"{label}: unsupported response schema")
     count, total = response.get("count"), response.get("totalMatches")
+    # Native 2.5.53 time/window returns count without totalMatches.
+    # Validate a supplied counter independently; absence of a total never
+    # establishes coverage. Do not rely on the server to enforce the limit.
+    if "count" in response and (type(count) is not int or count != len(rows)):
+        raise CoverageError(f"{label}: inconsistent count")
+    if "totalMatches" in response and (type(total) is not int or total < len(rows)):
+        raise CoverageError(f"{label}: inconsistent totalMatches")
+    if requested_limit is not None and len(rows) > requested_limit:
+        raise CoverageError(f"{label}: returned more than requested limit; use a narrower scope")
     known = type(count) is int and type(total) is int
-    if known and (count != len(rows) or total < count or count < 0):
-        raise CoverageError(f"{label}: inconsistent counters")
     return rows, known, known and count < total
 
 
@@ -82,7 +89,7 @@ def select_candidates(send, q, *, historical=False, session=None, refine=None,
         params = dict(filters, q=query, limit=5)
         if full:
             params["full"] = "true"
-        rows, known, clipped = page(send("/recall", **params), "Candidate search")
+        rows, known, clipped = page(send("/recall", **params), "Candidate search", params["limit"])
         if not known:
             notes.append("Search counters missing; coverage unknown")
         if clipped:
@@ -181,7 +188,7 @@ def reconstruct(send, anchor, *, q, context="native", archive_search=False,
             params["q"] = q
         if context == "archive-lexical":
             params["full"] = "true"
-        current, known, clipped = page(send(route, **params), "Context window")
+        current, known, clipped = page(send(route, **params), "Context window", params["limit"])
         # Fail closed on routing or time defects; never display out-of-scope text.
         for row in current:
             if row.get("sessionId") != session:
@@ -198,8 +205,9 @@ def reconstruct(send, anchor, *, q, context="native", archive_search=False,
                 raise CoverageError("Conflicting representations of one entry")
             rows[key] = row
         if not known:
-            notes.append("Window counters missing; coverage unknown")
-        if clipped or len(current) == params["limit"]:
+            notes.append("Window total/coverage metadata missing; coverage unknown")
+        if clipped or len(current) >= params["limit"]:
+            clipped = True
             notes.append("Window may be clipped; inspect a supported smaller interval or page")
         windows.append({"from": params["from"], "to": params["to"],
                         "returned": len(current), "clipped": clipped,

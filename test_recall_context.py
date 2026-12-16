@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import Mock
 
-from recall_context import CoverageError, instant, reconstruct, select_candidates
+from recall_context import CoverageError, instant, page as checked_page, reconstruct, select_candidates
 
 
 def entry(key, timestamp="2026-01-02T09:00:00Z", session="demo-example", content="Proposal"):
@@ -90,6 +90,33 @@ class ContextTests(unittest.TestCase):
             self.assertNotIn("q", call.kwargs)
             self.assertEqual(call.kwargs["sessionId"], "demo-example")
         self.assertEqual(len(result["windows"]), 4)
+
+    def test_native_count_only_shape_is_partial(self):
+        # Observed against the released Windows 2.5.53 kernel.
+        send = Mock(side_effect=[self.lookup, {"count": 2, "messages": [self.anchor, self.reply]}]
+                    + [{"count": 1, "messages": [self.anchor]}] * 3)
+        result = reconstruct(send, self.anchor, q="export")
+        self.assertEqual(result["records"], [self.anchor, self.reply])
+        self.assertEqual(result["coverage"], "partial")
+        self.assertFalse(result["windows"][0]["counters_known"])
+
+    def test_native_count_only_mismatch_rejected(self):
+        with self.assertRaises(CoverageError):
+            checked_page({"count": 2, "messages": [self.anchor]}, "native window", 50)
+
+    def test_invalid_total_without_count_rejected(self):
+        with self.assertRaises(CoverageError):
+            checked_page({"totalMatches": 0, "messages": [self.anchor]}, "native window", 50)
+
+    def test_over_limit_response_fails_closed(self):
+        # The released kernel returned 2 messages for limit=1. A response
+        # exceeding the client limit is rejected before being presented.
+        with self.assertRaises(CoverageError):
+            checked_page({"count": 2, "messages": [self.anchor, self.reply]}, "native window", 1)
+        send = Mock(side_effect=[self.lookup, {"count": 51, "messages": [self.anchor] * 51}])
+        with self.assertRaisesRegex(CoverageError, "returned more"):
+            reconstruct(send, self.anchor, q="export")
+        self.assertEqual(send.call_count, 2)
 
     def test_lexical_profile_is_partial(self):
         send = Mock(side_effect=[self.lookup] + [page([self.anchor])] * 4)

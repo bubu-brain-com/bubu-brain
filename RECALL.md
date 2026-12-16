@@ -47,6 +47,13 @@ Ledger verification and search are distinct. A lookup shows an available record,
 
 ## Example client status
 
+The released Windows 2.5.53 kernel passed an isolated two-session synthetic
+lookup/search/time-window test. The native time window returned `count` and
+`messages` only and delivered two records for `limit=1`; do not assume a server-side
+cap or infer complete coverage. The example rejects over-budget record responses.
+See [observed native contract](REST_API.md#observed-native-windows-2553-contract).
+The test did not establish historical coverage or scoped-agent permissions.
+
 The repository example defaults to lexical context and reports its incompleteness. The native and archive-lexical profiles require explicit selection after verifying the deployed contract with a disposable fixture. Offline unit tests use mocks; they are not live native acceptance evidence.
 
 ## Next steps

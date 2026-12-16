@@ -135,7 +135,7 @@ Replace the placeholder with the selected record's actual full hash before runni
 
 | Route | Semantics and limitations |
 |---|---|
-| `GET /time/window` | Timestamp-filtered records. Supply validated time bounds and the intended session; use a bounded page and inspect completeness. |
+| `GET /time/window` | Timestamp-filtered records. Supply validated time bounds and the intended session. The Windows 2.5.53 fixture returned only `count` and `messages`; `limit=1` returned two records. No guaranteed page cap or complete coverage was established. |
 | `GET /time/around` | Neighbors in record insertion order, not necessarily chronological neighbors after backdated imports. Supply the session ID and the parameters specified by the deployed schema; verify the returned timestamps. |
 | `GET /stream/chrono` | Timestamp-ordered traversal. Use only its supported filtering and pagination contract. |
 
@@ -146,6 +146,25 @@ When agent-key enforcement is enabled, legacy credential-only clients may be rej
 ### Failure and result interpretation
 
 Treat `count=0` and `totalMatches=0` together with a valid successful response as an empty result within the checked scope. If returned count is smaller than the reported total, report truncation. Missing metadata, timeouts, permission errors, unvalidated times and unsupported routes leave coverage unknown. Never change identity, tenant or session to work around access restrictions. Use consistent native `X-Tenant-ID` routing; a payload field is not a substitute for the header.
+
+### Observed native Windows 2.5.53 contract
+
+A disposable, newly initialized free-tier loopback instance of the released Windows
+kernel was tested with four synthetic messages in two sessions, using an internal
+owner token. Exact hash lookup returned the original message; an incorrect token
+returned HTTP 401. Session- and time-filtered lexical search returned the matching
+anchor; a keyword-free time window returned the anchor and a differently worded
+reply, excluding the other session and the out-of-range record. The time-window
+response contained only `count` and `messages`, and returned two records when asked
+for `limit=1`. Treat that parameter as a request, not a confirmed server-enforced
+cap. The example rejects replies exceeding its requested record budget and
+treats missing total/coverage metadata as unknown; this does not limit bytes
+already received over the transport. Narrow the explicit interval or use a
+separately verified server-side page contract. In dense windows, do not claim
+complete retrieval. The small recent fixture does not establish archive
+coverage, scoped-agent authorization, other-platform behavior, or the
+`/time/around` and `/stream/chrono` contracts. No license seat or production
+profile was used.
 
 For a complete walkthrough see [Reconstruct a decision](RECALL.md). Search, individual lookup and integrity verification are separate operations.
 
