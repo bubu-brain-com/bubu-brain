@@ -49,6 +49,7 @@ In a second terminal in this repository, run `bash microstack.sh status`.
 
 - [Activate a license or release a seat](CLI.md#activation) using the same profile as the running server.
 - [Write a session](REST_API.md#write-a-session) and [recall messages](REST_API.md#bite-to-rebite). A successful status check alone only confirms management access.
+- [Reconstruct a decision with bounded evidence](RECALL.md). Native context profiles require deployment-specific verification.
 - [Restart or upgrade](QUICKSTART.md) and [troubleshoot](SUPPORT.md).
 
 The helpers use 127.0.0.1:18920. Keep the port private. The package guide uses 18791 as a separate example. Always use the actual port of your running instance.

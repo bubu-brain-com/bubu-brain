@@ -3,10 +3,12 @@ import argparse
 import http.client
 import json
 import os
-from datetime import datetime, timedelta, timezone
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 from uuid import uuid4
+
+from recall_context import CoverageError, reconstruct, record_id, select_candidates
 
 
 def request(path, body=None, **params):
@@ -14,7 +16,7 @@ def request(path, body=None, **params):
     tokens = [s.partition("=")[2] for s in config.read_text(encoding="utf-8-sig").splitlines()
               if s.startswith("BUBU_CTL_TOKEN=")]
     if len(tokens) != 1 or not tokens[0]:
-        raise SystemExit("Expected one BUBU_CTL_TOKEN in ctl.env")
+        raise CoverageError("Expected one BUBU_CTL_TOKEN in ctl.env")
     headers = {"X-UMEM-Internal-Token": tokens[0], "X-Tenant-ID": "default",
                "Content-Type": "application/json"}
     conn = http.client.HTTPConnection("127.0.0.1", int(os.getenv("UMEM_PORT", "18920")), timeout=15)
@@ -25,49 +27,43 @@ def request(path, body=None, **params):
         res = conn.getresponse()
         raw = res.read()
         if not 200 <= res.status < 300:
-            raise SystemExit(f"{path}: HTTP {res.status}. See REST_API.md before retrying.")
+            raise CoverageError(f"{path}: HTTP {res.status}. Check the documented route and scope.")
         result = json.loads(raw)
-        if isinstance(result, dict) and result.get("success") is False:
-            raise SystemExit(f"{path}: operation failed")
+        if not isinstance(result, dict) or result.get("success") is False:
+            raise CoverageError(f"{path}: operation failed or response is malformed")
         return result
     finally:
         conn.close()
 
 
-def recall(q, historical=False, session=None):
-    if not q.strip():
-        raise ValueError("A nonempty query is required")
-    filters = {"q": q}
-    if session:
-        filters["sessionId"] = session
-    hits = request("/recall", limit=5, **filters)["messages"]
-    if not hits and historical:
-        hits = request("/recall", limit=5, full="true", **filters)["messages"]
-    if not hits:
-        return []
-    anchor = hits[0]
-    t = datetime.fromisoformat(anchor["timestamp"].replace("Z", "+00:00"))
-    if t.tzinfo is None:
-        raise ValueError("Missing UTC offset")
-    t = t.astimezone(timezone.utc)
-    rows = {anchor["entryHash"]: anchor}
+def recall(q, historical=False, session=None, *, anchor=None, refine=None, profile="lexical",
+           start=None, end=None):
+    """Without an explicit hash, list anchor candidates; never select by rank."""
+    deadline = time.monotonic() + 30
+    calls = 0
 
-    def window(start, end):
-        bounds = {"from": start.isoformat(), "to": end.isoformat()}
-        page = request("/recall", limit=50, **filters, **bounds)
-        for row in page["messages"]:
-            rows[row["entryHash"]] = row
+    def bounded_request(path, **params):
+        nonlocal calls
+        if time.monotonic() >= deadline or calls >= 12:
+            raise CoverageError("Read budget exhausted")
+        calls += 1
+        return request(path, **params)
 
-    window(t, t + timedelta(minutes=30))
-    for hours in (1, 2, 5):
-        window(t - timedelta(hours=hours), t)
-        if len(rows) >= 8:
-            break
-    return sorted(rows.values(), key=lambda row: (
-        datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")), row["entryHash"]))
+    selection = select_candidates(bounded_request, q, historical=historical, session=session,
+                                  refine=refine, start=start, end=end)
+    if anchor is None:
+        return selection
+    matches = [row for row in selection["candidates"] if record_id(row) == anchor.lower()]
+    if len(matches) != 1:
+        raise CoverageError("Selected hash is not an available candidate in the current search")
+    result = reconstruct(bounded_request, matches[0], q=refine or q, context=profile,
+                         archive_search=selection["archive_search"], start=start, end=end)
+    result["search_notes"] = selection["notes"]
+    return result
 
 
 def demo():
+    # This command writes test data. Use a disposable profile only.
     sid = "demo-" + uuid4().hex
     print("Session:", sid, flush=True)
     session = {"sessionId": sid}
@@ -77,28 +73,45 @@ def demo():
     receipt = request("/message", turn)
     key = receipt["entryHash"]
     print("Receipt:", key, flush=True)
-    found = request("/lookup", entryHash=key, includeMessage="true")
+    found = request("/lookup", entryHash=key, includeMessage="true", sessionId=sid)
     if not found["found"] or found["message"]["content"] != turn["content"]:
-        raise SystemExit("Lookup did not confirm the expected content")
+        raise CoverageError("Lookup did not confirm the expected content")
     request("/checkpoint", dict(session, content="Receipt checked " + sid))
     request("/session/end", dict(session, content="Demo complete " + sid))
-    if not any(r["entryHash"] == key for r in recall("Orchid", session=sid)):
-        raise SystemExit("Receipt confirmed but search has not returned the entry")
-    print("Lookup and bounded recall confirmed.")
+    selection = recall("Orchid", session=sid)
+    if not any(record_id(row) == key.lower() for row in selection["candidates"]):
+        raise CoverageError("Receipt confirmed but search has not returned the entry")
+    print("Lookup and lexical recall confirmed. Context retrieval was not tested.")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["health", "demo", "recall"])
     parser.add_argument("query", nargs="?")
     parser.add_argument("--historical", action="store_true")
-    args = parser.parse_args()
-    if args.action == "health":
-        print(request("/health")["status"])
-    elif args.action == "demo":
-        demo()
-    elif args.query:
-        for item in recall(args.query, args.historical):
-            print(item["timestamp"], item["entryHash"])
-    else:
-        parser.error("recall needs a query")
+    parser.add_argument("--session")
+    parser.add_argument("--anchor", help="Complete hash of a selected search candidate")
+    parser.add_argument("--refine", help="An optional second, more precise search phrase")
+    parser.add_argument("--from", dest="start", help="Explicit earliest RFC 3339 timestamp")
+    parser.add_argument("--to", dest="end", help="Explicit latest RFC 3339 timestamp")
+    parser.add_argument("--profile", choices=["native", "lexical", "archive-lexical"], default="lexical",
+                        help="Use native or archive-lexical only after deployment-specific contract verification")
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "health":
+            state = request("/health")
+            print(state["status"])
+        elif args.action == "demo":
+            demo()
+        elif args.query:
+            data = recall(args.query, args.historical, args.session, anchor=args.anchor,
+                          refine=args.refine, profile=args.profile, start=args.start, end=args.end)
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            parser.error("recall needs a query")
+    except (CoverageError, ValueError, OSError, http.client.HTTPException, KeyError) as exc:
+        parser.exit(2, f"Operation incomplete; coverage unknown: {type(exc).__name__}. Check route, scope and input.\n")
+
+
+if __name__ == "__main__":
+    main()

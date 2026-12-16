@@ -7,10 +7,27 @@ Run the repository helpers from the checkout. Run the native commands below from
 | Program | Role |
 |---|---|
 | microstack/umem-core | Kernel 2.5.53 serving the local data directory |
-| microstack/bubu-ctl | CTL 0.3.0 for init, doctor, info, activate and deactivate |
+| microstack/bubu-ctl | CTL 0.3.0 for init, doctor, info, activate, deactivate and update |
 | bubu-activate | Online activation and seat release, version 0.3.3 |
 
 Windows filenames end in .exe. Run a program with --help to inspect its options. Only run init for a fresh profile. Keep ctl.env and data together.
+
+## Controller and activation-client reference
+
+Command names and option spelling below were verified against the Windows executables inside the published Microstack 2.5.53 / CTL 0.3.0 bundle using `--version`, `--help` and `help COMMAND` only. This confirms the command-line parser, not the success of an operation, a license grant, or other platform builds. On other platforms inspect the matching executable's help before use.
+
+| CTL command | Options / action |
+| --- | --- |
+| `init` | `--port <PORT>` (default 18791), `--json`; only for a new profile |
+| `doctor` | `--json`; health and configuration check |
+| `info` | `--json`; reports effective license tier, limits and usage |
+| `activate <KEY>` | `--grant <GRANT>` (or `@file`), `--json`; `-` reads the key from stdin |
+| `deactivate` | `--json`; local license deactivation, not the online seat release |
+| `update [check]` | `--binary <BINARY>` (compare local binary hash), `--platform <PLATFORM>`, `--json`; check is the default action |
+
+The `update` help also lists an `apply` action. Its behavior and platform support were not exercised in this check. Do not treat it as an automatic upgrade procedure. Follow the [upgrade guide](QUICKSTART.md) and release-specific instructions. `--version` and `--help` are global controller options. The `help COMMAND` subcommand displays command-specific syntax.
+
+The controller uses the selected profile configuration (`BUBU_CTL_CONFIG`). `--port` belongs to `init`, not `activate`. The separate `bubu-activate` client accepts a positional key (or `-` for stdin), `--base-dir <BASE_DIR>` (default `./data`), `--kernel <KERNEL>` (default `http://127.0.0.1:18791`), `--token <TOKEN>`, `--grant-only` and `--release`. Only the activation client exposes these latter connection/grant options. Keep the token and license key private.
 
 ## Activation
 
@@ -57,7 +74,7 @@ Confirm the effective license and limits in info. Stop terminal 1 with Ctrl+C, r
 
 ## Grant file alternative
 
-For separated administration, the helper accepts the key on stdin with the positional dash and --base-dir followed by the same data directory and --grant-only. This contacts the server and can allocate a seat. Save stdout only to a private file with no BOM. Check the exit status before using the file. CTL accepts the key as a positional argument followed by --grant "@grant.txt", --port and --token. Use the activate subcommand. This exposes the key in process arguments. Prefer the standard-input flow above on shared systems. Remove the temporary transfer file after success. Preserve the installation files in data.
+For separated administration, the helper accepts the key on stdin with the positional dash and --base-dir followed by the same data directory and --grant-only. This contacts the server and can allocate a seat. Save stdout only to a private file with no BOM. Check the exit status before using the file. Select the same controller configuration via `BUBU_CTL_CONFIG`. The installed controller exposes `activate - --grant "@grant.txt"` (key from stdin) or `activate <KEY> --grant "@grant.txt"` (key in process arguments). It does not expose `--port` or `--token` on `activate`; the separate activation client accepts those connection details as described above. Prefer stdin in a private terminal. Remove the temporary transfer file after success. Preserve the installation files in data.
 
 ## Release a seat
 
