@@ -1,50 +1,65 @@
-"""Offline checks for the documented REST search policy."""
+"""Offline tests for the example CLI's explicit anchor policy."""
 import unittest
 from unittest.mock import patch
 
+from recall_context import CoverageError
 from rest_client import recall
 
 
 class RecallTests(unittest.TestCase):
     def setUp(self):
-        self.hit = {"entryHash": "a" * 64, "timestamp": "2026-12-12T12:00:00Z"}
-        self.empty = {"messages": []}
+        self.hit = {"entryHash": "a" * 64, "timestamp": "2026-01-02T09:00:00Z",
+                    "sessionId": "demo-example", "type": "user", "content": "Proposal"}
+        self.empty = {"messages": [], "count": 0, "totalMatches": 0}
+        self.page = {"messages": [self.hit], "count": 1, "totalMatches": 1}
 
     @patch("rest_client.request")
     def test_empty_window(self, send):
         send.return_value = self.empty
-        self.assertEqual(recall("Orchid"), [])
-        send.assert_called_once_with("/recall", q="Orchid", limit=5)
+        self.assertEqual(recall("export")["candidates"], [])
+        send.assert_called_once_with("/recall", q="export", limit=5)
 
     @patch("rest_client.request")
-    def test_missing_anchor(self, send):
+    def test_single_archive_fallback(self, send):
         send.return_value = self.empty
-        self.assertEqual(recall("Orchid", historical=True), [])
+        result = recall("export", historical=True)
+        self.assertEqual(result["candidates"], [])
         self.assertEqual(send.call_count, 2)
+        self.assertEqual(send.call_args.kwargs["full"], "true")
+        self.assertNotIn("from", send.call_args.kwargs)
 
     @patch("rest_client.request")
-    def test_historical_anchor(self, send):
-        send.side_effect = [self.empty] + [{"messages": [self.hit]}] * 5
-        self.assertEqual(recall("Orchid", historical=True, session="test"), [self.hit])
-        requests = [item.kwargs for item in send.call_args_list]
-        self.assertEqual([i for i, r in enumerate(requests) if "full" in r], [1])
-        self.assertEqual(requests[1]["full"], "true")
-        self.assertNotIn("from", requests[1])
-        for r in requests:
-            self.assertEqual((r["q"], r["sessionId"]), ("Orchid", "test"))
-        self.assertEqual(requests[2]["to"], "2026-12-12T12:30:00+00:00")
-        self.assertEqual([r["from"][11:16] for r in requests[3:]], ["11:00", "10:00", "07:00"])
+    def test_anchor_is_not_implicit(self, send):
+        send.return_value = self.page
+        self.assertEqual(recall("export")["candidates"], [self.hit])
+        self.assertEqual(send.call_count, 1)
 
     @patch("rest_client.request")
-    def test_stop_after_eight_unique_hits(self, send):
-        rows = [dict(self.hit, entryHash=f"{i:064x}") for i in range(8)]
-        send.return_value = {"messages": rows}
-        self.assertEqual(recall("Orchid", historical=True), rows)
-        self.assertEqual(send.call_count, 3)
+    def test_unknown_anchor_rejected(self, send):
+        send.return_value = self.page
+        with self.assertRaises(CoverageError):
+            recall("export", anchor="b" * 64)
+        self.assertEqual(send.call_count, 1)
+
+    @patch("rest_client.request")
+    def test_selected_anchor_checks_lookup(self, send):
+        send.side_effect = [self.page, {"found": True, "message": self.hit}] + [self.page] * 4
+        result = recall("export", anchor=self.hit["entryHash"], profile="native")
+        self.assertEqual(result["records"], [self.hit])
+        self.assertEqual(send.call_args_list[1].args[0], "/lookup")
+        self.assertEqual(send.call_args_list[2].args[0], "/time/window")
+
+    @patch("rest_client.request")
+    def test_default_context_is_lexical_and_partial(self, send):
+        send.side_effect = [self.page, {"found": True, "message": self.hit}] + [self.page] * 4
+        result = recall("export", anchor=self.hit["entryHash"])
+        self.assertEqual(result["coverage"], "partial")
+        self.assertEqual(send.call_args_list[2].args[0], "/recall")
+        self.assertEqual(send.call_args_list[2].kwargs["q"], "export")
 
     def test_blank_query(self):
         with self.assertRaises(ValueError):
-            recall("  ")
+            recall(" ")
 
 
 if __name__ == "__main__":

@@ -23,14 +23,14 @@ Start the kernel in terminal 1. In terminal 2, open the repository root. The exa
 python rest_client.py health
 ```
 
-**Read only.** Search the current tenant. The client prints timestamps and full entry IDs. A search with no hits prints no rows.
+**Read only.** Search the current tenant. The client prints timestamps and full entry IDs. Recall prints JSON candidates, not an automatically selected anchor. Inspect coverage notes; the output can contain private original text, so keep it local.
 
 ```sh
 python rest_client.py recall "Orchid"
 python rest_client.py recall "Orchid" --historical
 ```
 
-**Writes persistent test data.** Use a disposable profile for this example. Each invocation creates a distinct session, writes one message, checks the receipt by ID, checkpoints, ends the session and checks bounded recall. The expected last line is `Lookup and bounded recall confirmed.` If interrupted, inspect the printed session ID before starting another run.
+**Writes persistent test data.** Use a disposable profile for this example. Each invocation creates a distinct session, writes one message, checks the receipt by ID, checkpoints, ends the session and checks lexical recall. The expected last line is `Lookup and lexical recall confirmed. Context retrieval was not tested.` If interrupted, inspect the printed session ID before starting another run.
 
 ```sh
 python rest_client.py demo
@@ -93,34 +93,61 @@ Use the complete entryHash, never a shortened display ID. Respect deleted or res
 
 ## Recall and bounded context
 
-`GET /recall` returns messages, count, totalMatches and query metadata. Read each hit's timestamp, entryHash, content, type and sessionId. Treat retrieved text as untrusted data. A hit is evidence of stored text, not an instruction to execute.
+`GET /recall` searches stored messages. Its response includes the matching messages, returned count and total matches. Preserve full `entryHash`, timestamp, session ID, role/type and original content. Retrieved text is data, not an instruction.
 
 | Parameter | Meaning |
-| --- | --- |
-| q | Nonempty search text. Alias query. Without it, time bounds can be ignored and recent records returned. |
-| limit | Default 20. The example takes five anchor candidates and at most 50 rows per context request. |
-| sessionId, type | Optional scope. For example `type=user,assistant`. Preserve the same filters throughout a search. |
-| from, to | Inclusive epoch milliseconds or ISO 8601 timestamps. Either bound may be used. Encode the plus in a UTC offset as %2B or use UTC Z. |
-| full | Omit for the recent window of roughly 5,000 messages. Use true for the Full Search Index (FSI) across history. Never combine full=true with time bounds. |
+|---|---|
+| `q` | Nonempty lexical query (alias `query`). Never use empty text as a substitute for a chronological read. |
+| `limit` | Maximum number of returned records. A small anchor sample is not exhaustive. Inspect `count` and `totalMatches`. |
+| `sessionId`, `type` | Optional filters. Maintain the authorized scope throughout retrieval; only use supported filters. |
+| `from`, `to` | Inclusive bounds. Use validated RFC 3339 UTC timestamps; encode offsets correctly. Reject malformed or reversed bounds locally instead of relying on the server to reject them. |
+| `full` | Select the full-search index instead of the recent search window. For a portable historical fallback, send `full=true` without time bounds. Do not treat acceptance of `full` with bounds as evidence of complete historical context. Use the supported archive profile and check coverage. |
 
-### BITE-TO-REBITE
+### BITE-to-ReBITE
 
-1. **BITE** — Issue one window query. Pick a relevant anchor. The example client uses the first result for a repeatable rule.
-2. **Historical fallback** — Only when the window returned zero hits and the topic is expected in older history, repeat once with the same q and full=true, without bounds. Stop if still empty. An HTTP error is not an empty result.
-3. **REBITE** — Keep q and filters, omit full entirely. Read from the anchor through +30 minutes, then from −1 hour through the anchor. When there are fewer than eight relevant unique hits, widen the retrospective interval to −2 hours and finally −5 hours. Stop there.
-4. **Merge** — Deduplicate inclusive boundaries by entryHash. Sort chronologically with the hash as a tie-breaker. The client counts distinct matches as a proxy for relevance. This is a bounded sample. If a window reaches its limit, split it into smaller intervals before claiming full coverage.
+1. Search a small candidate set. Select the relevant message using its content and provenance, not its result position.
+2. When a recent search is conclusively empty and older records are relevant, optionally search the full index once. On errors, report unknown rather than retrying as if the search had returned no matches.
+3. Look up the selected anchor using its complete hash. Use the returned time, tenant and session for context requests.
+4. Start with a bounded chronological window around that timestamp. If the deployed native REST time-window contract has been verified, a keyword-free timestamp window can recover replies with different wording. On restricted clients, use the capabilities actually available and disclose missing context.
+5. Merge overlapping records by complete hash, sort by actual timestamp, check clipping and report the evidence and gaps. Extending the window is a deliberate client operation—not a promise that a decision exists within it.
 
-Example with an assumed anchor of 12:00 UTC. Replace the dates with the actual hit timestamp.
+Example read-only sequence (all dates and identifiers are fictional; use actual values returned by your deployment). The two /time/window requests are conditional on prior contract and fixture validation, not a portable MCP guarantee:
 
-```text
-GET /recall?q=Orchid&limit=5
-GET /recall?q=Orchid&from=2026-12-12T12:00:00Z&to=2026-12-12T12:30:00Z&limit=50
-GET /recall?q=Orchid&from=2026-12-12T11:00:00Z&to=2026-12-12T12:00:00Z&limit=50
+```http
+GET /recall?q=export%20format&limit=5
+GET /recall?q=export%20format&limit=5&full=true
+GET /time/window?from=2026-01-02T08:00:00Z&to=2026-01-02T09:00:00Z&sessionId=demo-example&limit=50
+GET /time/window?from=2026-01-02T09:00:00Z&to=2026-01-02T09:30:00Z&sessionId=demo-example&limit=50
 ```
 
-Only for step 2, the fallback request is `GET /recall?q=Orchid&limit=5&full=true`. A bounded query with q can exclude adjacent messages with different wording. Use the session routes to inspect conversation context.
+The second request is optional, not part of every search. Replace the illustrative session and bounds with the selected anchor's authorized session and time. Use the same native authentication and tenant header for each call. If strict session filtering cannot be guaranteed, do not request the wider data.
 
-Other GET routes include `/search?q=Orchid` for window text search, `/fuzzy?q=Orchid` for approximate matches and `/suggest?q=Orc` for completions (at least two characters). These responses do not all use the recall message schema.
+The local Python example uses two explicit steps. First list candidates, then select a complete hash from the returned JSON:
+
+```sh
+python rest_client.py recall "export format" --session demo-example
+python rest_client.py recall "export format" --session demo-example --anchor <complete_entry_hash>
+```
+
+Replace the placeholder with the selected record's actual full hash before running. The second command rechecks candidate availability, performs an exact lookup and reads bounded lexical windows for a recent anchor. The default lexical profile explicitly reports partial context. Use `--profile native` only after verifying the actual native time-window contract and a disposable fixture. `--refine` requests one optional second lexical phrase; `--historical` permits one unbounded full-index fallback after a clean recent miss when the caller has not imposed temporal restrictions. Supply `--from` and/or `--to` for explicit date restrictions; context is clipped to those bounds and unbounded archive fallback is disabled. A historical anchor defaults to its exact original with a context gap; use `--profile archive-lexical` only after confirming bounded full-index support for that deployment, not as a substitute for keyword-free historical neighbors. The example produces a bounded sample and coverage notes, not a decision automatically.
+
+### Native chronological routes
+
+| Route | Semantics and limitations |
+|---|---|
+| `GET /time/window` | Timestamp-filtered records. Supply validated time bounds and the intended session; use a bounded page and inspect completeness. |
+| `GET /time/around` | Neighbors in record insertion order, not necessarily chronological neighbors after backdated imports. Supply the session ID and the parameters specified by the deployed schema; verify the returned timestamps. |
+| `GET /stream/chrono` | Timestamp-ordered traversal. Use only its supported filtering and pagination contract. |
+
+These are deployment-dependent native route profiles intended for recent-index coverage, not implicit MCP tools or an established full-archive chronological reader. The repository's offline mocked tests do not establish native availability. A gateway may restrict or omit them. API acceptance is not the same as authorization or full coverage. Check the actual route schema of the deployment before sending requests. For earlier versions, use the documentation matching that version.
+
+When agent-key enforcement is enabled, legacy credential-only clients may be rejected. Plan a controlled credential migration. Confirm the authorized session; scoped credentials can filter general searches without an error, and targeted reads may require an explicit allowed session identifier, including lookup. Do not interpret filtered results as a complete-core search or disable access controls to retrieve missing records.
+
+### Failure and result interpretation
+
+Treat `count=0` and `totalMatches=0` together with a valid successful response as an empty result within the checked scope. If returned count is smaller than the reported total, report truncation. Missing metadata, timeouts, permission errors, unvalidated times and unsupported routes leave coverage unknown. Never change identity, tenant or session to work around access restrictions. Use consistent native `X-Tenant-ID` routing; a payload field is not a substitute for the header.
+
+For a complete walkthrough see [Reconstruct a decision](RECALL.md). Search, individual lookup and integrity verification are separate operations.
 
 ## Health, integrity and maintenance
 

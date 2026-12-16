@@ -1,0 +1,168 @@
+"""Synthetic, fully offline contract tests; never contacts any live core."""
+import unittest
+from unittest.mock import Mock
+
+from recall_context import CoverageError, instant, reconstruct, select_candidates
+
+
+def entry(key, timestamp="2026-01-02T09:00:00Z", session="demo-example", content="Proposal"):
+    return {"entryHash": key * 64, "timestamp": timestamp, "sessionId": session,
+            "type": "user", "content": content}
+
+
+def page(rows, total=None):
+    return {"messages": rows, "count": len(rows),
+            "totalMatches": len(rows) if total is None else total}
+
+
+class CandidateTests(unittest.TestCase):
+    def test_select_is_not_first_hit(self):
+        decoy, actual = entry("a"), entry("b", content="Decision")
+        send = Mock(return_value=page([decoy, actual]))
+        result = select_candidates(send, "export")
+        self.assertEqual(result["candidates"], [decoy, actual])
+        self.assertNotIn("anchor", result)
+
+    def test_real_miss_can_search_archive_once(self):
+        send = Mock(side_effect=[page([]), page([entry("a")])])
+        result = select_candidates(send, "export", historical=True)
+        self.assertTrue(result["archive_search"])
+        self.assertEqual(send.call_count, 2)
+        self.assertNotIn("full", send.call_args_list[0].kwargs)
+        self.assertEqual(send.call_args.kwargs["full"], "true")
+        self.assertNotIn("from", send.call_args.kwargs)
+
+    def test_missing_counts_not_miss(self):
+        send = Mock(return_value={"messages": []})
+        result = select_candidates(send, "export", historical=True)
+        self.assertFalse(result["archive_search"])
+        self.assertTrue(result["notes"])
+        self.assertEqual(send.call_count, 1)
+
+    def test_empty_page_with_nonzero_total_not_miss(self):
+        send = Mock(return_value=page([], 4))
+        result = select_candidates(send, "export", historical=True)
+        self.assertFalse(result["archive_search"])
+        self.assertIn("Candidate set truncated", result["notes"])
+        self.assertEqual(send.call_count, 1)
+
+    def test_timeout_not_miss(self):
+        send = Mock(side_effect=TimeoutError())
+        with self.assertRaises(TimeoutError):
+            select_candidates(send, "export", historical=True)
+        self.assertEqual(send.call_count, 1)
+
+    def test_explicit_bounds_never_trigger_unbounded_fallback(self):
+        send = Mock(return_value=page([]))
+        result = select_candidates(send, "export", historical=True,
+                                   start="2026-01-02T08:00:00Z", end="2026-01-02T09:00:00Z")
+        self.assertFalse(result["archive_search"])
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(send.call_args.kwargs["from"], "2026-01-02T08:00:00Z")
+        self.assertEqual(result["search_status"], "scoped_miss")
+
+    def test_clipping_and_one_refinement(self):
+        send = Mock(side_effect=[page([entry("a")], 7), page([entry("b")])])
+        result = select_candidates(send, "export", refine="approved")
+        self.assertEqual(len(result["candidates"]), 2)
+        self.assertIn("Candidate set truncated", result["notes"])
+        self.assertEqual(send.call_count, 2)
+
+    def test_reject_out_of_scope(self):
+        send = Mock(return_value=page([entry("a", session="other")]))
+        with self.assertRaises(CoverageError):
+            select_candidates(send, "export", session="demo-example")
+
+
+class ContextTests(unittest.TestCase):
+    def setUp(self):
+        self.anchor = entry("a")
+        self.reply = entry("b", "2026-01-02T09:15:00Z", content="Agreed")
+        self.lookup = {"found": True, "message": self.anchor}
+
+    def test_keyword_free_and_inclusive_dedup(self):
+        send = Mock(side_effect=[self.lookup, page([self.anchor, self.reply]),
+                                 page([self.anchor]), page([self.anchor]), page([self.anchor])])
+        result = reconstruct(send, self.anchor, q="export")
+        self.assertEqual(result["records"], [self.anchor, self.reply])
+        for call in send.call_args_list[1:]:
+            self.assertEqual(call.args[0], "/time/window")
+            self.assertNotIn("q", call.kwargs)
+            self.assertEqual(call.kwargs["sessionId"], "demo-example")
+        self.assertEqual(len(result["windows"]), 4)
+
+    def test_lexical_profile_is_partial(self):
+        send = Mock(side_effect=[self.lookup] + [page([self.anchor])] * 4)
+        result = reconstruct(send, self.anchor, q="export", context="lexical")
+        self.assertEqual(result["coverage"], "partial")
+        for call in send.call_args_list[1:]:
+            self.assertEqual(call.args[0], "/recall")
+            self.assertEqual(call.kwargs["q"], "export")
+            self.assertNotIn("full", call.kwargs)
+
+    def test_archive_never_reads_recent_neighbors_by_default(self):
+        send = Mock(return_value=self.lookup)
+        result = reconstruct(send, self.anchor, q="export", archive_search=True)
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(result["coverage"], "partial")
+        self.assertEqual(result["records"], [self.anchor])
+        self.assertEqual(send.call_args.kwargs["sessionId"], "demo-example")
+
+    def test_explicit_archive_bound_profile_keeps_full_on_each_arm(self):
+        send = Mock(side_effect=[self.lookup] + [page([self.anchor])] * 4)
+        result = reconstruct(send, self.anchor, q="export", context="archive-lexical", archive_search=True)
+        self.assertEqual(result["coverage"], "partial")
+        for call in send.call_args_list[1:]:
+            self.assertEqual(call.args[0], "/recall")
+            self.assertEqual(call.kwargs["full"], "true")
+            self.assertIn("from", call.kwargs)
+            self.assertIn("to", call.kwargs)
+
+    def test_clip_is_reported(self):
+        send = Mock(side_effect=[self.lookup, page([self.anchor], 7)] + [page([self.anchor])] * 3)
+        result = reconstruct(send, self.anchor, q="export")
+        self.assertEqual(result["coverage"], "partial")
+        self.assertTrue(result["windows"][0]["clipped"])
+
+    def test_masked_neighbor_is_not_presented(self):
+        masked = dict(self.reply, restricted=True)
+        send = Mock(side_effect=[self.lookup, page([masked])] + [page([self.anchor])] * 3)
+        result = reconstruct(send, self.anchor, q="export")
+        self.assertEqual(result["records"], [self.anchor])
+        self.assertEqual(result["coverage"], "partial")
+
+    def test_invalid_time_rejected(self):
+        with self.assertRaises(CoverageError):
+            instant("2026-01-02")
+        with self.assertRaises(CoverageError):
+            instant("2026-02-31T12:00:00Z")
+
+    def test_out_of_bounds_fails_closed(self):
+        send = Mock(side_effect=[self.lookup, page([entry("b", "2026-01-02T11:00:00Z")])])
+        with self.assertRaises(CoverageError):
+            reconstruct(send, self.anchor, q="export")
+        self.assertEqual(send.call_count, 2)
+
+    def test_wrong_session_fails_closed(self):
+        send = Mock(side_effect=[self.lookup, page([entry("b", session="other")])])
+        with self.assertRaises(CoverageError):
+            reconstruct(send, self.anchor, q="export")
+
+    def test_lookup_failure_stops(self):
+        send = Mock(return_value={"found": False})
+        with self.assertRaises(CoverageError):
+            reconstruct(send, self.anchor, q="export")
+        self.assertEqual(send.call_count, 1)
+
+    def test_context_never_expands_beyond_explicit_range(self):
+        send = Mock(side_effect=[self.lookup] + [page([self.anchor])] * 4)
+        reconstruct(send, self.anchor, q="export",
+                    start="2026-01-02T08:55:00Z", end="2026-01-02T09:05:00Z")
+        for call in send.call_args_list[1:]:
+            self.assertGreaterEqual(instant(call.kwargs["from"]), instant("2026-01-02T08:55:00Z"))
+            self.assertLessEqual(instant(call.kwargs["to"]), instant("2026-01-02T09:05:00Z"))
+        self.assertEqual(send.call_count, 3)  # lookup + two unique clipped intervals
+
+
+if __name__ == "__main__":
+    unittest.main()
