@@ -9,7 +9,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-PREFIX = "BUBU-CTL-0.3.0-kernel-2.5.49-"
+PREFIX = "BUBU-CTL-0.3.0-kernel-2.5.53-"
 TARGETS = {
     "windows-x86_64": "win32-x64",
     "linux-x86_64": "linux-x64",
@@ -31,7 +31,7 @@ def read_pins(path):
         if name in pins or not re.fullmatch("[0-9a-f]{64}", value):
             raise ValueError(f"Duplicate or malformed pin: {name}")
         pins[name] = value
-    if set(pins) != {PREFIX + key + (".zip" if key.startswith("macos") else "-docs-r1.zip") for key in TARGETS}:
+    if set(pins) != {PREFIX + key + ".zip" for key in TARGETS}:
         raise ValueError("Expected exactly the six published filenames")
     return pins
 
@@ -50,14 +50,15 @@ def matches_cpu(data, target):
 def verify(path, pins):
     if path.name not in pins or digest(path.read_bytes()) != pins[path.name]:
         raise ValueError(f"Unknown filename or SHA-256 mismatch: {path.name}")
-    target = TARGETS[path.name[len(PREFIX):-4].removesuffix("-docs-r1")]
+    platform = path.name[len(PREFIX):-4]
+    target = TARGETS[platform]
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names) or archive.testzip():
             raise ValueError("Duplicate member or bad ZIP checksum")
         manifest = json.loads(archive.read("manifest.json"))
         if (manifest["target"], manifest["version"], manifest["kernelVersion"]) != (
-            target, "0.3.0", "2.5.49"
+            platform, "0.3.0", "2.5.53"
         ):
             raise ValueError("Package identity mismatch")
         files = manifest["files"]
@@ -65,15 +66,23 @@ def verify(path, pins):
         if len(listed) != len(files):
             raise ValueError("Duplicate manifest path")
         extra = {"manifest.json", "manifest.json.p7"}
-        if target.startswith("darwin"):
-            extra = {"manifest.json", "manifest.json.codesign", "legal/manifest.json"}
+        if manifest.get("activationVersion") != "0.3.3":
+            raise ValueError("Wrong activation version")
+        suffix = ".exe" if target == "win32-x64" else ""
+        for field, base in (("activationBinary", "bubu-activate"), ("kernelBinary", "microstack/umem-core"), ("nativeBinary", "microstack/bubu-ctl")):
+            if manifest.get(field) != base + suffix:
+                raise ValueError("Incorrect executable path")
+        signature = "codesign" if target.startswith("darwin") else "p7"
+        required = {"ACTIVATION.md", "README.txt", "microstack/manifest.json", "microstack/manifest.json." + signature}
+        if not required <= listed or listed & extra or not archive.read("manifest.json.p7"):
+            raise ValueError("Missing documentation or invalid manifest layout")
         if set(names) != listed | extra:
             raise ValueError("Unexpected archive layout")
         for item in files:
             data = archive.read(item["path"])
             if len(data) != item["bytes"] or digest(data) != item["sha256"]:
                 raise ValueError(f"Payload mismatch: {item['path']}")
-        for key in ("nativeBinary", "kernelBinary"):
+        for key in ("nativeBinary", "kernelBinary", "activationBinary"):
             name = manifest[key]
             if name not in listed or not matches_cpu(archive.read(name), target):
                 raise ValueError(f"Unexpected binary architecture: {name}")
