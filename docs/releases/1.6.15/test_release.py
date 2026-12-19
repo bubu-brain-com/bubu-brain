@@ -1,4 +1,5 @@
 import io
+import re
 import stat
 import tempfile
 import unittest
@@ -17,6 +18,17 @@ class ReleaseTests(unittest.TestCase):
             if r["kind"] == "controller":
                 self.assertIn("0.4.0-dev.4-kernel-2.5.54", r["file"])
 
+    def test_download_tables(self):
+        here = Path(__file__).resolve().parent
+        readme = (here.parents[2] / "README.md").read_text(encoding="utf-8")
+        current = readme.split("## Downloads", 1)[1].split("## Previous Microstack release", 1)[0]
+        guide = (here / "release-1.6.15.md").read_text(encoding="utf-8")
+        expected = [row["url"] for row in matrix()]
+        for document in (current, guide):
+            table = "\n".join(line for line in document.splitlines() if line.startswith("|"))
+            urls = re.findall(r"\]\(([^)]+)\)", table)
+            self.assertCountEqual(urls, expected)
+
     def test_path_and_link_rejection(self):
         for name in ("../escape", "/abs", "C:/file", "dir\\file", "FILE", "link"):
             with self.subTest(name=name):
@@ -24,6 +36,8 @@ class ReleaseTests(unittest.TestCase):
                 with zipfile.ZipFile(buf, "w") as archive:
                     archive.writestr("file", b"x")
                     entry = zipfile.ZipInfo(name)
+                    # ZipInfo normalizes backslashes on Windows. Test the raw archive name.
+                    entry.filename = name
                     if name == "link":
                         entry.external_attr = (stat.S_IFLNK | 0o777) << 16
                     archive.writestr(entry, b"y")

@@ -38,6 +38,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run offline recall, REST-client and release verification tests
         run: python -B -m unittest discover -v
+      - name: Check 1.6.15 download tables and package verifier
+        run: python -B -m unittest discover -s docs/releases/1.6.15 -v
       - name: Parse shell helper without executing it
         if: runner.os == 'Linux'
         run: bash -n microstack.sh
