@@ -2,11 +2,28 @@
 
 Run a local memory server for your AI application. Store a session, retrieve a message by its receipt, or search earlier conversations over the [REST API](REST_API.md).
 
-**Kernel 2.5.53 · CTL 0.3.0 · Activation client 0.3.3**
-
-The Microstack includes three native programs. Run the server with `umem-core`, inspect it with `bubu-ctl` and activate a license with `bubu-activate`. For the desktop or Android app with a graphical administration interface, see [BUBU Brain 1.6.14](https://bubu-brain.com/).
-
 ## Downloads
+
+**BUBU Brain 1.6.15 · Kernel 2.5.54 · Controller 0.4.0-dev.4 (prerelease)**
+
+Choose the app for the graphical interface or the standalone controller for command-line use. [Check your platform and verify the download](docs/releases/1.6.15/release-1.6.15.md) before installing.
+
+| Platform | App | Controller |
+| --- | --- | --- |
+| Windows x64 | [EXE](https://download.bubu-brain.com/releases/windows-x86_64/BUBU-Brain-1.6.15-kernel-2.5.54-windows-x86_64-Setup.exe) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/windows-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-windows-x86_64.zip) |
+| Mac · Apple silicon | [PKG](https://download.bubu-brain.com/releases/macos-arm64/BUBU-Brain-1.6.15-macos-arm64-Installer.pkg) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/macos-arm64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-arm64.zip) |
+| Mac · Intel | [PKG](https://download.bubu-brain.com/releases/macos-x86_64/BUBU-Brain-1.6.15-macos-x64-Installer.pkg) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/macos-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-x86_64.zip) |
+| Linux x86-64 · glibc | [TAR.GZ](https://download.bubu-brain.com/releases/linux-x86_64/BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64.tar.gz) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/linux-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64.zip) |
+| Linux x86-64 · musl | [TAR.GZ](https://download.bubu-brain.com/releases/linux-x86_64-musl-static/BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64-musl-static.tar.gz) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/linux-x86_64-musl-static/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64-musl-static.zip) |
+| Android ARM64 | [APK](https://download.bubu-brain.com/releases/android-aarch64/BUBU-Brain-1.6.15-android.141-arm64.apk) | [ZIP](https://download.bubu-brain.com/releases/bubu_ctl/android-aarch64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-android-aarch64.zip) |
+
+## Previous Microstack release
+
+The following archives, checksum list and setup instructions apply to **kernel 2.5.53, CTL 0.3.0 and activation client 0.3.3** only.
+
+This earlier Microstack includes three native programs. Run the server with `umem-core`, inspect it with `bubu-ctl` and activate a license with `bubu-activate`.
+
+### Archived downloads
 
 Choose one ZIP. The [checksum list](SHA256SUMS.txt) covers the exact archives linked below. [Verify your download](VERIFICATION.md) before extracting it.
 

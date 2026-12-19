@@ -1,0 +1,12 @@
+53d5c1ee7ccaa5252a7788b94b435f6f72c0a5f078186902942e60e6d63dbb36  BUBU-Brain-1.6.15-kernel-2.5.54-windows-x86_64-Setup.exe
+3c0172b7648b1a9c9411176d6fae2ce79c34d5bb816c16cf59dba50258bca793  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-windows-x86_64.zip
+01cbbc13da7cb4401071a6bf004965f692edbf00b6b739a5943434b67697b5d5  BUBU-Brain-1.6.15-macos-arm64-Installer.pkg
+5bfb1c301f2bf9fbbf28ae349b98a075e799d0d76937042adef991f512486022  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-arm64.zip
+65f2333d10112d6b2641f24b01fe81a143c9ddd9edb0e617dc3c1d5322ff1feb  BUBU-Brain-1.6.15-macos-x64-Installer.pkg
+8db4c2d83f77ef8f41b0665ca0455470fb18e0205da84f24e8786b3d13a1630c  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-x86_64.zip
+71f197f010765377d659bf2cfcbd9f227924b1fdb8f7efab99a3052f2c4f4b2f  BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64.tar.gz
+af3c31ca5bf4f88b466045d047eeb602a1efeaf5fc5a4cadbe19539499fcefe2  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64.zip
+2f996c065e2b702807daf9a81ba06d5f3b92e3e13f3c54d6a59d85cc742c11da  BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64-musl-static.tar.gz
+271f0d7e7ab41182f620f8ba6b628f5853bba4ebcf1a8049644a9f17bca097cb  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64-musl-static.zip
+5440d0ebc484363b23c343429e7b55432f1b5d3f97f469365a8608998bc2b3d0  BUBU-Brain-1.6.15-android.141-arm64.apk
+88914def675b4557c6c7841d48bbce48680dba29f6d2f2d18f39ef2442837920  BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-android-aarch64.zip
