@@ -1,0 +1,105 @@
+{
+  "app": "1.6.15",
+  "kernel": "2.5.54",
+  "controllerBuild": "0.4.0-dev.4",
+  "manifestControllerVersion": "0.4.0",
+  "updatedAt": "2026-12-19T01:53:39Z",
+  "packages": [
+    {
+      "platform": "windows-x86_64",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-kernel-2.5.54-windows-x86_64-Setup.exe",
+      "bytes": 98398808,
+      "sha256": "53d5c1ee7ccaa5252a7788b94b435f6f72c0a5f078186902942e60e6d63dbb36",
+      "url": "https://download.bubu-brain.com/releases/windows-x86_64/BUBU-Brain-1.6.15-kernel-2.5.54-windows-x86_64-Setup.exe"
+    },
+    {
+      "platform": "windows-x86_64",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-windows-x86_64.zip",
+      "bytes": 7976929,
+      "sha256": "3c0172b7648b1a9c9411176d6fae2ce79c34d5bb816c16cf59dba50258bca793",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/windows-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-windows-x86_64.zip"
+    },
+    {
+      "platform": "macos-arm64",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-macos-arm64-Installer.pkg",
+      "bytes": 64627307,
+      "sha256": "01cbbc13da7cb4401071a6bf004965f692edbf00b6b739a5943434b67697b5d5",
+      "url": "https://download.bubu-brain.com/releases/macos-arm64/BUBU-Brain-1.6.15-macos-arm64-Installer.pkg"
+    },
+    {
+      "platform": "macos-arm64",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-arm64.zip",
+      "bytes": 6564035,
+      "sha256": "5bfb1c301f2bf9fbbf28ae349b98a075e799d0d76937042adef991f512486022",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/macos-arm64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-arm64.zip"
+    },
+    {
+      "platform": "macos-x86_64",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-macos-x64-Installer.pkg",
+      "bytes": 69708984,
+      "sha256": "65f2333d10112d6b2641f24b01fe81a143c9ddd9edb0e617dc3c1d5322ff1feb",
+      "url": "https://download.bubu-brain.com/releases/macos-x86_64/BUBU-Brain-1.6.15-macos-x64-Installer.pkg"
+    },
+    {
+      "platform": "macos-x86_64",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-x86_64.zip",
+      "bytes": 7495092,
+      "sha256": "8db4c2d83f77ef8f41b0665ca0455470fb18e0205da84f24e8786b3d13a1630c",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/macos-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-macos-x86_64.zip"
+    },
+    {
+      "platform": "linux-x86_64",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64.tar.gz",
+      "bytes": 70553084,
+      "sha256": "71f197f010765377d659bf2cfcbd9f227924b1fdb8f7efab99a3052f2c4f4b2f",
+      "url": "https://download.bubu-brain.com/releases/linux-x86_64/BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64.tar.gz"
+    },
+    {
+      "platform": "linux-x86_64",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64.zip",
+      "bytes": 7290570,
+      "sha256": "af3c31ca5bf4f88b466045d047eeb602a1efeaf5fc5a4cadbe19539499fcefe2",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/linux-x86_64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64.zip"
+    },
+    {
+      "platform": "linux-x86_64-musl-static",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64-musl-static.tar.gz",
+      "bytes": 72981025,
+      "sha256": "2f996c065e2b702807daf9a81ba06d5f3b92e3e13f3c54d6a59d85cc742c11da",
+      "url": "https://download.bubu-brain.com/releases/linux-x86_64-musl-static/BUBU-Brain-1.6.15-kernel-2.5.54-linux-x86_64-musl-static.tar.gz"
+    },
+    {
+      "platform": "linux-x86_64-musl-static",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64-musl-static.zip",
+      "bytes": 7218345,
+      "sha256": "271f0d7e7ab41182f620f8ba6b628f5853bba4ebcf1a8049644a9f17bca097cb",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/linux-x86_64-musl-static/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-linux-x86_64-musl-static.zip"
+    },
+    {
+      "platform": "android-aarch64",
+      "kind": "app",
+      "file": "BUBU-Brain-1.6.15-android.141-arm64.apk",
+      "bytes": 61843376,
+      "sha256": "5440d0ebc484363b23c343429e7b55432f1b5d3f97f469365a8608998bc2b3d0",
+      "url": "https://download.bubu-brain.com/releases/android-aarch64/BUBU-Brain-1.6.15-android.141-arm64.apk"
+    },
+    {
+      "platform": "android-aarch64",
+      "kind": "controller",
+      "file": "BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-android-aarch64.zip",
+      "bytes": 6808244,
+      "sha256": "88914def675b4557c6c7841d48bbce48680dba29f6d2f2d18f39ef2442837920",
+      "url": "https://download.bubu-brain.com/releases/bubu_ctl/android-aarch64/BUBU-CTL-0.4.0-dev.4-kernel-2.5.54-android-aarch64.zip"
+    }
+  ]
+}

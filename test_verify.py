@@ -15,10 +15,11 @@ class ReleaseTests(unittest.TestCase):
 
     def test_links_and_hashes(self):
         prefix = "https://download.bubu-brain.com/releases/bubu_ctl/"
-        urls = re.findall(r"\[ZIP\]\(([^)]+)\)", self.readme)
+        archived = self.readme.split("### Archived downloads", 1)[1].split("## Quick start", 1)[0]
+        urls = re.findall(r"\[ZIP\]\(([^)]+)\)", archived)
         self.assertCountEqual(urls, [prefix + name[len(verify.PREFIX):-4] + "/" + name for name in self.pins])
         for value in self.pins.values():
-            self.assertIn(value, self.readme)
+            self.assertIn(value, archived)
 
     def test_local_links(self):
         for doc in verify.ROOT.glob("*.md"):

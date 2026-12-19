@@ -1,5 +1,10 @@
 # Changelog
 
+## [BUBU Brain 1.6.15](docs/releases/1.6.15/release-1.6.15.md) — 2026-12-19
+
+- Updated the app to 1.6.15 and the kernel to 2.5.54. The Android APK uses build 141.
+- Added versioned downloads and SHA-256 checksums for six app packages and six standalone controller archives. The controller build is 0.4.0-dev.4 (prerelease).
+
 ## v2.5.53-ctl.0.3.0-activate.0.3.3
 
 **Smaller checkpoint state.** Kernel 2.5.53 keeps the duplicate-detection index aligned with the most recent 100 checkpoints. Previously, fingerprints from older automatic checkpoints could accumulate indefinitely. On startup the kernel rebuilds the index from retained checkpoints and saves the corrected state automatically. Affected installations can see a smaller state file and faster startup. No manual edits to state.json are needed. This limit applies to checkpoint fingerprints, not to the number of stored messages.
