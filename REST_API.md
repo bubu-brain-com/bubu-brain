@@ -1,6 +1,6 @@
 # Memory Server REST API
 
-Kernel **2.5.53** · [Start the server](README.md#quick-start) · [Python client](rest_client.py) · [Operations](QUICKSTART.md)
+Historical native fixture: kernel **2.5.53**; current release **2.5.54** requires independent contract verification · [Start the server](README.md#quick-start-legacy-microstack-2553) · [Python client](rest_client.py) · [Operations](QUICKSTART.md)
 
 The native Microstack accepts HTTP directly. No agent, skill, MCP bridge, LLM or embedding service is required. This guide covers the local memory workflow and operator routes. A hosted gateway may have different credentials and permissions.
 
@@ -64,7 +64,7 @@ Content-Type: application/json
 
 ## Write a session
 
-Use a fresh session ID for a new conversation. These bodies form one ordered example. Check the HTTP status and JSON success field before advancing.
+Use a fresh session ID for a new conversation. These bodies form one ordered example. Check HTTP status and the route-specific JSON response before advancing. An error field is failure even on HTTP 2xx.
 
 | Step | Request | JSON body |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ Replace the placeholder with the selected record's actual full hash before runni
 | Route | Semantics and limitations |
 |---|---|
 | `GET /time/window` | Timestamp-filtered records. Supply validated time bounds and the intended session. The Windows 2.5.53 fixture returned only `count` and `messages`; `limit=1` returned two records. No guaranteed page cap or complete coverage was established. |
-| `GET /time/around` | Neighbors in record insertion order, not necessarily chronological neighbors after backdated imports. Supply the session ID and the parameters specified by the deployed schema; verify the returned timestamps. |
+| `GET /time/around` | Neighbors in record insertion order, not necessarily chronological neighbors after backdated imports. Supply the session ID and the deployed schema; the November 28 source snapshot reads timestamp, before and after, not ts or limit. Verify the actual released build and returned timestamps. |
 | `GET /stream/chrono` | Timestamp-ordered traversal. Use only its supported filtering and pagination contract. |
 
 These are deployment-dependent native route profiles intended for recent-index coverage, not implicit MCP tools or an established full-archive chronological reader. The repository's offline mocked tests do not establish native availability. A gateway may restrict or omit them. API acceptance is not the same as authorization or full coverage. Check the actual route schema of the deployment before sending requests. For earlier versions, use the documentation matching that version.
@@ -201,3 +201,22 @@ For a whole-kernel result require verified=true, verifyScope=full and zero hash 
 | Timeout or temporary server failure | Apply bounded backoff. Preserve write identifiers. Never automatically replay destructive maintenance requests. |
 
 [Back to setup](README.md) · [Release verification](VERIFICATION.md) · [Support](SUPPORT.md)
+
+## Contract corrections and release evidence (December 28, 2026)
+
+The November 28 router source snapshot is not a verified match for the current 2.5.54 binary. It compares timestamp strings in time routes; offsets, missing fractions and different fractional widths can change lexical order. The reference client preserves nanosecond precision (up to nine fractional digits), rejects invalid/unknown offsets and checks returned timestamps and exact content/type against lookup. It cannot repair missing rows caused by server-side filtering. Until semantic ordering and coverage are validated on the deployed build, treat native windows as samples, not proof of completeness.
+
+| Operation | Contract / limit |
+| --- | --- |
+| GET /time/window | from, to, sessionId; snapshot ignores limit and returns recent matching records. Narrow bounds or reject excess results. |
+| GET /time/around | timestamp, before, after, sessionId in supplied source; malformed/omitted values and unknown parameters require disposable-build tests. Insertion neighbors are not necessarily chronological. |
+| GET /recall | lexical search; full=true selects full index, not a recent search or a complete chronology. |
+| GET /lookup | full entryHash, includeMessage=true, authorized session; verify found, type, content, timestamps and masking. |
+| GET /stream/chrono | present in source snapshot; do not infer availability or alias /timeline. |
+| POST /stats/perf/reset | operator mutation, not GET; verify actual permissions. |
+
+Keep transport and owner/agent authorization separate. Use the local internal token only against a local configured native profile; gateway credentials are separate. A 502 wrapping upstream 403 is an authorization/route diagnostic, not a transient write retry. Preserve a stable logical sourceId and idempotencyKey across uncertain retries, reconcile exact receipts, and investigate 409 rather than resubmitting a known conflict. A read client rejects response bodies over 2 MiB and checks its remaining request budget; socket timeouts are not a hard aggregate deadline against trickle responses.
+
+For integrity failures, stop affected writes, retain the original ledger and evidence, check full verification scope, positions and mismatch details; rebuild-index is only for derived search indexes. Investigate persistent unexpected unconfirmed materialization. A root or prefix match alone is not whole-core verification.
+
+The published REST skill is 3.1.0-mrna; tool discovery and explicit verification are required. Full App local administration commonly uses 18790/18890 and its gateway 18791/18891; legacy helper loopback is 18920 and CTL has its own 18791 default. Use actual configured profile.

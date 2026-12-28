@@ -1,5 +1,7 @@
 # Command-line guide
 
+> Version scope: legacy Microstack 2.5.53 / CTL 0.3.0. Do not reuse its directory layout or commands for the 0.4.0-dev.4 prerelease. See [current release and checksums](docs/releases/1.6.15/release-1.6.15.md).
+
 [Install and start](README.md#quick-start) · [REST API](REST_API.md) · [Upgrade](QUICKSTART.md)
 
 Run the repository helpers from the checkout. Run the native commands below from the extracted package root. The server stays open in terminal 1. Use terminal 2 for administration under the same OS account.

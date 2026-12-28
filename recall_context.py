@@ -5,6 +5,7 @@ network discovery, writes, or implicit permission changes occur in this module.
 """
 import re
 from datetime import datetime, timedelta, timezone
+from dataclasses import dataclass
 
 
 HASH = re.compile(r"[0-9a-fA-F]{64}\Z")
@@ -17,17 +18,42 @@ class CoverageError(ValueError):
     """Malformed or unconfirmed evidence; not an empty search."""
 
 
+@dataclass(frozen=True, order=True)
+class Instant:
+    second: datetime
+    nanos: int
+
+    def __add__(self, delta):
+        if not isinstance(delta, timedelta):
+            return NotImplemented
+        carry, nanos = divmod(self.nanos + delta.microseconds * 1000, 10**9)
+        return Instant(self.second + timedelta(days=delta.days, seconds=delta.seconds + carry), nanos)
+
+    def __sub__(self, delta):
+        if not isinstance(delta, timedelta):
+            return NotImplemented
+        return self + (-delta)
+
+
 def instant(value):
     if not isinstance(value, str) or not RFC3339.fullmatch(value):
         raise CoverageError("Expected RFC 3339 timestamp with offset")
+    parts = re.fullmatch(r"(.*?:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})", value)
+    if not parts:
+        raise CoverageError("Unsupported timestamp precision (maximum nine digits)")
+    base, fraction, offset = parts.groups()
+    if offset != "Z" and (int(offset[1:3]) > 23 or int(offset[4:]) > 59 or offset == "-00:00"):
+        raise CoverageError("Invalid or unknown UTC offset")
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-    except ValueError as exc:
+        second = datetime.fromisoformat(base + offset.replace("Z", "+00:00")).astimezone(timezone.utc)
+        return Instant(second, int((fraction or "").ljust(9, "0")))
+    except (ValueError, OverflowError) as exc:
         raise CoverageError("Invalid timestamp") from exc
 
 
 def utc_string(value):
-    return value.isoformat().replace("+00:00", "Z")
+    fraction = ("." + f"{value.nanos:09d}".rstrip("0")) if value.nanos else ""
+    return value.second.isoformat().replace("+00:00", fraction + "Z")
 
 
 def checked_bounds(start=None, end=None):
@@ -46,7 +72,7 @@ def record_id(row):
 
 
 def page(response, label, requested_limit=None):
-    if not isinstance(response, dict) or response.get("success") is False:
+    if not isinstance(response, dict) or response.get("success") is False or "error" in response:
         raise CoverageError(f"{label}: unsuccessful or malformed response")
     rows = response.get("messages")
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -63,6 +89,13 @@ def page(response, label, requested_limit=None):
         raise CoverageError(f"{label}: returned more than requested limit; use a narrower scope")
     known = type(count) is int and type(total) is int
     return rows, known, known and count < total
+
+
+def same_record(left, right):
+    return (left.get("sessionId") == right.get("sessionId")
+            and instant(left.get("timestamp")) == instant(right.get("timestamp"))
+            and isinstance(left.get("content"), str) and left.get("content") == right.get("content")
+            and isinstance(left.get("type"), str) and left.get("type") == right.get("type"))
 
 
 def usable(row):
@@ -102,6 +135,8 @@ def select_candidates(send, q, *, historical=False, session=None, refine=None,
                 raise CoverageError("Candidate outside requested time bounds")
             key = record_id(row)
             if usable(row):
+                if key in candidates and not same_record(candidates[key], row):
+                    raise CoverageError("Conflicting candidate representations")
                 candidates[key] = row
             else:
                 notes.append("Unavailable record omitted")
@@ -149,13 +184,13 @@ def reconstruct(send, anchor, *, q, context="native", archive_search=False,
     if not usable(anchor):
         raise CoverageError("Anchor content unavailable")
     found = send("/lookup", entryHash=anchor_id, includeMessage="true", sessionId=session)
-    if not isinstance(found, dict) or found.get("found") is not True:
+    if not isinstance(found, dict) or found.get("found") is not True or "error" in found or found.get("success") is False:
         raise CoverageError("Anchor lookup did not confirm availability")
     canonical = found.get("message")
     if (not isinstance(canonical, dict) or not usable(found) or not usable(canonical)
             or record_id(canonical) != anchor_id
             or canonical.get("sessionId") != session
-            or instant(canonical.get("timestamp")) != t):
+            or not same_record(anchor, canonical)):
         raise CoverageError("Anchor lookup provenance differs or is incomplete")
 
     rows = {anchor_id: canonical}
@@ -200,10 +235,10 @@ def reconstruct(send, anchor, *, q, context="native", archive_search=False,
             if not usable(row):
                 notes.append("Unavailable record omitted")
                 continue
-            if key in rows and (rows[key].get("content") != row.get("content")
-                                or instant(rows[key].get("timestamp")) != time):
+            if key in rows and not same_record(rows[key], row):
                 raise CoverageError("Conflicting representations of one entry")
-            rows[key] = row
+            if key not in rows:
+                rows[key] = row
         if not known:
             notes.append("Window total/coverage metadata missing; coverage unknown")
         if clipped or len(current) >= params["limit"]:

@@ -11,7 +11,10 @@ from uuid import uuid4
 from recall_context import CoverageError, reconstruct, record_id, select_candidates
 
 
-def request(path, body=None, **params):
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+
+def request(path, body=None, *, _timeout=15, **params):
     config = Path(os.environ.get("BUBU_CTL_CONFIG", Path.home() / "bubu-microstack" / "ctl.env"))
     tokens = [s.partition("=")[2] for s in config.read_text(encoding="utf-8-sig").splitlines()
               if s.startswith("BUBU_CTL_TOKEN=")]
@@ -19,17 +22,19 @@ def request(path, body=None, **params):
         raise CoverageError("Expected one BUBU_CTL_TOKEN in ctl.env")
     headers = {"X-UMEM-Internal-Token": tokens[0], "X-Tenant-ID": "default",
                "Content-Type": "application/json"}
-    conn = http.client.HTTPConnection("127.0.0.1", int(os.getenv("UMEM_PORT", "18920")), timeout=15)
+    conn = http.client.HTTPConnection("127.0.0.1", int(os.getenv("UMEM_PORT", "18920")), timeout=min(15, _timeout))
     try:
         url = path + ("?" + urlencode(params) if params else "")
         data = None if body is None else json.dumps(body).encode()
         conn.request("GET" if body is None else "POST", url, data, headers)
         res = conn.getresponse()
-        raw = res.read()
+        raw = res.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise CoverageError("Response exceeds client byte budget; narrow scope")
         if not 200 <= res.status < 300:
             raise CoverageError(f"{path}: HTTP {res.status}. Check the documented route and scope.")
         result = json.loads(raw)
-        if not isinstance(result, dict) or result.get("success") is False:
+        if not isinstance(result, dict) or result.get("success") is False or "error" in result:
             raise CoverageError(f"{path}: operation failed or response is malformed")
         return result
     finally:
@@ -47,7 +52,13 @@ def recall(q, historical=False, session=None, *, anchor=None, refine=None, profi
         if time.monotonic() >= deadline or calls >= 12:
             raise CoverageError("Read budget exhausted")
         calls += 1
-        return request(path, **params)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise CoverageError("Read budget exhausted")
+        result = request(path, _timeout=remaining, **params)
+        if time.monotonic() >= deadline:
+            raise CoverageError("Read budget exhausted")
+        return result
 
     selection = select_candidates(bounded_request, q, historical=historical, session=session,
                                   refine=refine, start=start, end=end)

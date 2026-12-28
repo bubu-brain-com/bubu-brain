@@ -61,3 +61,7 @@ The repository example defaults to lexical context and reports its incompletenes
 - [REST reference](REST_API.md)
 - [Agent skills](https://github.com/bubu-brain-com/skills)
 - [MCP bridge](https://github.com/bubu-brain-com/bubu-brain-mcp)
+
+## Precision and coverage
+
+The reference client retains original timestamps and compares UTC instants with up to nine fractional digits. Offset-less or invalid timestamps are rejected. The supplied November 28 native router snapshot compares raw timestamp strings. A client cannot prove completeness from valid returned rows alone. Validate canonical server ordering and bounds on the exact build, and report unknown coverage when the server does not attest it. A response containing an error is never a clean miss; verify candidate type and exact content through lookup.

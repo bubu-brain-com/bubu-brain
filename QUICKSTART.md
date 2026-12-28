@@ -1,5 +1,7 @@
 # Install and operate the Microstack
 
+> Version scope: legacy Microstack 2.5.53 / CTL 0.3.0. Do not reuse its directory layout or commands for the 0.4.0-dev.4 prerelease. See [current release and checksums](docs/releases/1.6.15/release-1.6.15.md).
+
 [Choose a package](README.md#downloads) · [Verify the ZIP](VERIFICATION.md) · [Activate](CLI.md#activation)
 
 ## Fresh installation
