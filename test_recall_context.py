@@ -191,5 +191,29 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(send.call_count, 3)  # lookup + two unique clipped intervals
 
 
+class GapTests(unittest.TestCase):
+    def test_nanosecond_and_offset(self):
+        from datetime import timedelta
+        from recall_context import utc_string
+        a = instant("2026-01-02T09:00:00.123456558Z")
+        b = instant("2026-01-02T10:00:00.123456559+01:00")
+        self.assertLess(a, b)
+        self.assertEqual(utc_string(a + timedelta(seconds=1)), "2026-01-02T09:00:01.123456558Z")
+        for value in ("2026-01-02T09:00:00", "2026-01-02T09:00:00+00:60",
+                      "2026-01-02T09:00:00.1234567890Z"):
+            with self.assertRaises(CoverageError):
+                instant(value)
+
+    def test_error_not_miss(self):
+        with self.assertRaises(CoverageError):
+            checked_page(dict(page([]), error="failure"), "search")
+    
+    def test_canonical_conflicts(self):
+        anchor = entry("a")
+        for change in ({"type": "assistant"}, {"content": "other"}):
+            send = Mock(return_value={"found": True, "message": dict(anchor, **change)})
+            with self.assertRaises(CoverageError):
+                reconstruct(send, anchor, q="export")
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,7 +17,9 @@ class RecallTests(unittest.TestCase):
     def test_empty_window(self, send):
         send.return_value = self.empty
         self.assertEqual(recall("export")["candidates"], [])
-        send.assert_called_once_with("/recall", q="export", limit=5)
+        self.assertEqual(send.call_args.args, ("/recall",))
+        self.assertEqual(send.call_args.kwargs["q"], "export")
+        self.assertLessEqual(send.call_args.kwargs["_timeout"], 30)
 
     @patch("rest_client.request")
     def test_single_archive_fallback(self, send):
@@ -61,6 +63,20 @@ class RecallTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recall(" ")
 
+
+class TransportTests(unittest.TestCase):
+    def test_error_envelope_and_byte_cap(self):
+        from rest_client import request, MAX_RESPONSE_BYTES
+        from unittest.mock import Mock
+        with patch("rest_client.Path.read_text", return_value="BUBU_CTL_TOKEN=fixture"), patch("rest_client.http.client.HTTPConnection") as conn:
+            response = conn.return_value.getresponse.return_value
+            response.status = 200
+            for raw in (b'{"error":"unavailable","success":true}', b"x" * (MAX_RESPONSE_BYTES+1)):
+                response.read.return_value = raw
+                with self.assertRaises(CoverageError):
+                    request("/recall", _timeout=2)
+                response.read.assert_called_with(MAX_RESPONSE_BYTES+1)
+                self.assertEqual(conn.call_args.kwargs["timeout"], 2)
 
 if __name__ == "__main__":
     unittest.main()

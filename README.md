@@ -38,9 +38,9 @@ Choose one ZIP. The [checksum list](SHA256SUMS.txt) covers the exact archives li
 
 Use the GNU build on glibc Linux and the static musl build on musl systems. The Android package requires ARM64 and executable private storage. On macOS choose arm64 for Apple silicon or x86_64 for Intel.
 
-## Quick start
+## Quick start: legacy Microstack 2.5.53
 
-From this repository, run the commands for your shell in a new installation. The helpers download and verify your package. Already extracted it manually? See [manual setup and upgrades](QUICKSTART.md). Keep your existing configuration when upgrading.
+These helpers install the archived CTL 0.3.0 and kernel 2.5.53 only. They are not an installer for CTL 0.4.0-dev.4. For current artifacts see the release-specific download and checksum guide above. From this repository, run the commands for your shell in a new installation. The helpers download and verify your package. Already extracted it manually? See [manual setup and upgrades](QUICKSTART.md). Keep your existing configuration when upgrading.
 
 ### Windows x64 · PowerShell 7
 
